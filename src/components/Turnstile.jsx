@@ -18,7 +18,8 @@ const loadScript = () =>
 // Token sekali pakai: ganti prop `resetKey` untuk memuat widget baru setelah tiap percobaan.
 export default function Turnstile({ onToken, resetKey = 0 }) {
   const box = useRef(null);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState(null); // null = baik, selain itu kode galat dari Cloudflare
+  const [attempt, setAttempt] = useState(0);
   const cb = useRef(onToken);
   cb.current = onToken;
 
@@ -30,23 +31,31 @@ export default function Turnstile({ onToken, resetKey = 0 }) {
         if (dead || !box.current) return;
         id = ts.render(box.current, {
           sitekey: TURNSTILE_SITE_KEY,
-          callback: (t) => { setFailed(false); cb.current(t); },
+          retry: 'auto',
+          'retry-interval': 3000,
+          callback: (t) => { setFailed(null); cb.current(t); },
           'expired-callback': () => cb.current(null),
-          'error-callback': () => { setFailed(true); cb.current(null); },
+          'error-callback': (code) => { console.warn('Turnstile error', code); setFailed(String(code ?? 'tidak diketahui')); cb.current(null); },
         });
       })
-      .catch(() => { setFailed(true); cb.current(null); });
+      .catch(() => { setFailed('skrip-tidak-termuat'); cb.current(null); });
     return () => {
       dead = true;
       try { if (id !== undefined) window.turnstile?.remove(id); } catch { /* ignore */ }
     };
-  }, [resetKey]);
+  }, [resetKey, attempt]);
 
 
   return (
     <>
       <div ref={box} className="flex justify-center min-h-[65px]" />
-      {failed && <p className="text-[11px] text-rose-600 text-center">Verifikasi gagal dimuat. Periksa koneksi atau matikan pemblokir iklan, lalu muat ulang halaman.</p>}
+      {failed && (
+        <div className="text-[11px] text-rose-600 text-center space-y-1">
+          <p>Verifikasi bermasalah (kode: {failed}). Tunggu beberapa detik, widget mencoba lagi sendiri.</p>
+          <button type="button" onClick={() => { setFailed(null); setAttempt((n) => n + 1); }} className="underline font-semibold">Coba lagi</button>
+          <p className="text-slate-500">Masih gagal? Matikan pemblokir iklan/VPN, atau buka di Chrome.</p>
+        </div>
+      )}
     </>
   );
 }
