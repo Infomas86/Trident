@@ -67,7 +67,7 @@ export default function Navbar() {
           </div>
 
           {/* Desktop Nav Items */}
-          <nav className="hidden lg:flex items-center gap-1">
+          <nav className={`${isAdmin ? 'hidden xl:flex' : 'hidden lg:flex'} items-center gap-1 p-1.5 rounded-full bg-teal-50/60 border border-teal-200/70 backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.7)]`}>
             {navItems.map((item) => {
               const Icon = item.icon;
               const isActive = activeTab === item.id;
@@ -75,10 +75,10 @@ export default function Navbar() {
                 <button
                   key={item.id}
                   onClick={() => navigateToTab(item.id)}
-                  className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-medium transition-all duration-200 relative ${
+                  className={`flex items-center gap-2 ${navItems.length > 4 ? 'px-2.5 text-[13px]' : 'px-3.5 text-sm'} py-2 rounded-full whitespace-nowrap font-semibold transition-colors duration-200 relative ${
                     isActive
-                      ? 'bg-teal-600/20 text-amber-500 border border-amber-500/30 shadow-[0_0_15px_rgba(37,99,235,0.2)]'
-                      : 'text-slate-700 hover:text-slate-900 hover:bg-slate-100/60'
+                      ? 'bg-white/90 text-amber-600 shadow-md'
+                      : 'text-slate-700 hover:text-slate-900 hover:bg-white/60'
                   }`}
                 >
                   <Icon className={`w-4 h-4 ${isActive ? 'text-amber-500' : 'text-slate-500'}`} />
@@ -91,16 +91,13 @@ export default function Navbar() {
                       <Lock className="w-2.5 h-2.5" />
                     </span>
                   )}
-                  {isActive && (
-                    <span className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-8 h-0.5 bg-gradient-to-r from-transparent via-amber-400 to-transparent rounded-full" />
-                  )}
                 </button>
               );
             })}
           </nav>
 
           {/* User Profile & Auth */}
-          <div className="hidden md:flex items-center gap-3">
+          <div className={`${isAdmin ? 'hidden xl:flex' : 'hidden lg:flex'} items-center gap-3`}>
             {currentUser ? (
               <>
                 <div className="flex items-center gap-3 pl-3 pr-3 py-1.5 rounded-xl bg-slate-50/90 border border-slate-200 shadow-inner">
@@ -123,10 +120,12 @@ export default function Navbar() {
                 </div>
                 <button
                   onClick={() => setShowChangePassword(true)}
+                  title="Ganti Sandi"
+                  aria-label="Ganti Sandi"
                   className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 hover:border-amber-500/60 text-slate-700 font-bold text-xs transition-all"
                 >
                   <KeyRound className="w-3.5 h-3.5" />
-                  <span>Ganti Sandi</span>
+                  <span className="hidden xl:inline whitespace-nowrap">Ganti Sandi</span>
                 </button>
                 <button
                   onClick={signOut}
@@ -150,7 +149,7 @@ export default function Navbar() {
           </div>
 
           {/* Mobile menu button */}
-          <div className="flex md:hidden items-center gap-2">
+          <div className={`flex ${isAdmin ? 'xl:hidden' : 'lg:hidden'} items-center gap-2`}>
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               className="p-2 rounded-lg bg-slate-50 text-slate-700 hover:text-slate-900"
@@ -164,7 +163,7 @@ export default function Navbar() {
 
       {/* Mobile Drawer */}
       {mobileMenuOpen && (
-        <div className="lg:hidden border-t border-slate-200 bg-white/95 px-4 pt-3 pb-6 space-y-3">
+        <div className={`${isAdmin ? 'xl:hidden' : 'lg:hidden'} border-t border-slate-200 bg-white/95 px-4 pt-3 pb-6 space-y-3`}>
           <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
             {currentUser ? (
               <>

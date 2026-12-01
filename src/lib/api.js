@@ -512,7 +512,8 @@ export async function requestPasswordReset(email, captchaToken) {
   if (error.status === 429 || /rate limit|too many|seconds/i.test(error.message)) {
     throw new UserError('Terlalu banyak permintaan. Tunggu beberapa menit, atau minta reset ke admin PAC Anda.');
   }
-  throw error;
+  // Galat lain (mis. 500 "Error sending recovery email" = pengaturan SMTP Supabase bermasalah): tampilkan sebabnya.
+  throw new UserError(`Gagal mengirim email (${error.status ?? 'tanpa kode'}: ${error.message}). Bila berlanjut, minta reset ke admin PAC.`);
 }
 export const changeOwnPassword = async (password) => {
   const { error } = await supabase.auth.updateUser({ password });
