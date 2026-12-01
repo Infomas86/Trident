@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
 import Turnstile from './Turnstile';
-import { X, Lock, Eye, EyeOff, UserPlus } from 'lucide-react';
+import * as api from '../lib/api';
+import { X, Lock, Eye, EyeOff, UserPlus, Mail } from 'lucide-react';
 import logoPagarNusa from '../assets/logo-pagarnusa.png';
 
 const inputCls =
@@ -36,8 +37,8 @@ function PasswordInput({ value, onChange, autoComplete, minLength }) {
 const Label = ({ children }) => <label className="text-sm text-slate-700 font-semibold block mb-1.5">{children}</label>;
 
 export default function LoginPage() {
-  const { isLoginModalOpen, setIsLoginModalOpen, signIn, signUp } = useApp();
-  const [mode, setMode] = useState('login'); // 'login' | 'register'
+  const { isLoginModalOpen, setIsLoginModalOpen, signIn, signUp, showToast } = useApp();
+  const [mode, setMode] = useState('login'); // 'login' | 'register' | 'forgot'
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
@@ -45,7 +46,7 @@ export default function LoginPage() {
   const [submitting, setSubmitting] = useState(false);
   const [captcha, setCaptcha] = useState(null);
   const [captchaKey, setCaptchaKey] = useState(0);
-  const [showForgot, setShowForgot] = useState(false);
+  const [sent, setSent] = useState(false); // tautan reset sudah diminta
 
   if (!isLoginModalOpen) return null;
 
@@ -65,6 +66,20 @@ export default function LoginPage() {
     run(() => signIn(email.trim(), password, captcha));
   };
 
+  const handleForgot = (e) => {
+    e.preventDefault();
+    run(async () => {
+      try {
+        await api.requestPasswordReset(email.trim(), captcha);
+        setSent(true);
+        return true;
+      } catch (err) {
+        showToast(err instanceof api.UserError ? err.message : 'Gagal mengirim tautan, periksa koneksi', 'error');
+        return false;
+      }
+    });
+  };
+
   const handleRegister = (e) => {
     e.preventDefault();
     run(() =>
@@ -75,7 +90,8 @@ export default function LoginPage() {
   const isLogin = mode === 'login';
   const submitCls =
     'w-full py-3 rounded-lg bg-teal-700 hover:bg-teal-600 disabled:opacity-60 disabled:cursor-not-allowed text-white font-bold text-sm flex items-center justify-center gap-2 transition-colors';
-  const switchMode = (key) => { setMode(key); setShowForgot(false); };
+  const isForgot = mode === 'forgot';
+  const switchMode = (key) => { setMode(key); setSent(false); };
 
   return (
     <div data-lenis-prevent className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/55 backdrop-blur-sm animate-fadeIn overflow-y-auto">
@@ -100,9 +116,9 @@ export default function LoginPage() {
             </div>
           </div>
           <div className="relative">
-            <h3 className="text-xl md:text-4xl font-extrabold leading-tight">{isLogin ? 'Selamat datang kembali' : 'Gabung bersama kami'}</h3>
+            <h3 className="text-xl md:text-4xl font-extrabold leading-tight">{isForgot ? 'Lupa kata sandi?' : isLogin ? 'Selamat datang kembali' : 'Gabung bersama kami'}</h3>
             <p className="text-xs md:text-sm text-teal-100/85 mt-1 md:mt-3 max-w-xs">
-              {isLogin ? 'Masuk untuk membuka Donasi dan Ujian Kenaikan Tingkat.' : 'Daftar sebagai anggota organisasi dengan kode dari admin PAC.'}
+              {isForgot ? 'Tenang, kami kirim tautan untuk membuat sandi baru ke email Anda.' : isLogin ? 'Masuk untuk membuka Donasi dan Ujian Kenaikan Tingkat.' : 'Daftar sebagai anggota organisasi dengan kode dari admin PAC.'}
             </p>
           </div>
           <p className="relative hidden md:block text-xs text-teal-100/60">Pagar Nusa Kota Batam © 2026</p>
@@ -110,10 +126,31 @@ export default function LoginPage() {
 
         {/* Formulir */}
         <section className="md:w-7/12 p-6 md:p-10 flex flex-col justify-center">
-          <h4 className="text-2xl font-extrabold text-slate-900">{isLogin ? 'Masuk' : 'Daftar'}</h4>
-          <p className="text-sm text-slate-500 mt-1 mb-5">{isLogin ? 'Pakai email Anda ya.' : 'Isi data di bawah. Kode pendaftaran dari admin PAC Anda.'}</p>
+          <h4 className="text-2xl font-extrabold text-slate-900">{isForgot ? 'Reset Kata Sandi' : isLogin ? 'Masuk' : 'Daftar'}</h4>
+          <p className="text-sm text-slate-500 mt-1 mb-5">{isForgot ? (sent ? 'Tautan sudah diminta.' : 'Masukkan email akun Anda.') : isLogin ? 'Pakai email Anda ya.' : 'Isi data di bawah. Kode pendaftaran dari admin PAC Anda.'}</p>
 
-          {isLogin ? (
+          {isForgot ? (
+            sent ? (
+              <div className="space-y-4">
+                <p className="text-sm text-slate-700 bg-teal-50 border border-teal-200 rounded-lg p-4">
+                  Jika email itu terdaftar, tautan reset sudah dikirim. Cek kotak masuk dan folder spam, lalu ikuti tautannya. Tautan berlaku singkat.
+                </p>
+                <p className="text-xs text-slate-500">Tidak ada email setelah beberapa menit? Minta reset ke admin PAC Anda.</p>
+              </div>
+            ) : (
+              <form onSubmit={handleForgot} className="space-y-4">
+                <div>
+                  <Label>Email</Label>
+                  <input type="email" autoCapitalize="none" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="nama@email.com" autoComplete="username" className={inputCls} required />
+                </div>
+                <Turnstile key={mode} resetKey={captchaKey} onToken={setCaptcha} />
+                <button type="submit" disabled={submitting || !captcha} className={submitCls}>
+                  <Mail className="w-4 h-4" />
+                  <span>{submitting ? 'Memproses...' : 'Kirim Tautan Reset'}</span>
+                </button>
+              </form>
+            )
+          ) : isLogin ? (
             <form onSubmit={handleLogin} className="space-y-4">
               <div>
                 <Label>Email</Label>
@@ -123,13 +160,8 @@ export default function LoginPage() {
                 <Label>Kata Sandi</Label>
                 <PasswordInput value={password} onChange={setPassword} autoComplete="current-password" />
                 <div className="text-right mt-1.5">
-                  <button type="button" onClick={() => setShowForgot((v) => !v)} className="text-xs text-teal-700 hover:underline">Lupa kata sandi?</button>
+                  <button type="button" onClick={() => switchMode('forgot')} className="text-xs text-teal-700 hover:underline">Lupa kata sandi?</button>
                 </div>
-                {showForgot && (
-                  <p className="mt-2 text-xs text-slate-600 bg-amber-50 border border-amber-200 rounded-lg p-3">
-                    Hubungi admin PAC Anda untuk reset. Anda akan diberi sandi sementara, lalu diminta membuat sandi baru saat masuk.
-                  </p>
-                )}
               </div>
               <Turnstile key={mode} resetKey={captchaKey} onToken={setCaptcha} />
               <button type="submit" disabled={submitting || !captcha} className={submitCls}>
@@ -165,9 +197,9 @@ export default function LoginPage() {
           )}
 
           <p className="text-sm text-slate-500 text-center mt-5">
-            {isLogin ? 'Belum punya akun? ' : 'Sudah punya akun? '}
-            <button type="button" onClick={() => switchMode(isLogin ? 'register' : 'login')} className="font-bold text-teal-700 hover:underline">
-              {isLogin ? 'Daftar' : 'Masuk'}
+            {isForgot ? 'Ingat sandi Anda? ' : isLogin ? 'Belum punya akun? ' : 'Sudah punya akun? '}
+            <button type="button" onClick={() => switchMode(isForgot || !isLogin ? 'login' : 'register')} className="font-bold text-teal-700 hover:underline">
+              {isForgot || !isLogin ? 'Masuk' : 'Daftar'}
             </button>
           </p>
         </section>

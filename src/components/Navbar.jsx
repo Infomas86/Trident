@@ -26,7 +26,7 @@ const ROLE_BADGE = {
 };
 
 export default function Navbar() {
-  const { role, isAdmin, pendingDonations, currentUser, authLoading, activeTab, navigateToTab, setIsLoginModalOpen, signOut } = useApp();
+  const { role, isAdmin, pendingDonations, currentUser, authLoading, activeTab, navigateToTab, setIsLoginModalOpen, signOut, setShowChangePassword } = useApp();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const navItems = [
@@ -122,6 +122,13 @@ export default function Navbar() {
                   </div>
                 </div>
                 <button
+                  onClick={() => setShowChangePassword(true)}
+                  className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 hover:border-amber-500/60 text-slate-700 font-bold text-xs transition-all"
+                >
+                  <KeyRound className="w-3.5 h-3.5" />
+                  <span>Ganti Sandi</span>
+                </button>
+                <button
                   onClick={signOut}
                   className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 hover:border-rose-600/60 text-rose-600 font-bold text-xs transition-all"
                 >
@@ -168,6 +175,16 @@ export default function Navbar() {
                     <span className={`text-[10px] px-1 rounded ${ROLE_BADGE[role].cls}`}>{ROLE_BADGE[role].label}</span>
                   </div>
                 </div>
+                <button
+                  onClick={() => {
+                    setShowChangePassword(true);
+                    setMobileMenuOpen(false);
+                  }}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-slate-700 border border-slate-200"
+                >
+                  <KeyRound className="w-3.5 h-3.5" />
+                  <span>Ganti Sandi</span>
+                </button>
                 <button
                   onClick={() => {
                     signOut();

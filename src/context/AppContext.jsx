@@ -35,6 +35,8 @@ export function AppProvider({ children }) {
   const [heroData, setHeroData] = useState({});
   const [trainingGrounds, setTrainingGrounds] = useState([]);
   const [trainingUnits, setTrainingUnits] = useState([]);
+  const [recovery, setRecovery] = useState(false); // datang dari tautan reset kata sandi
+  const [showChangePassword, setShowChangePassword] = useState(false);
   const [timeline, setTimeline] = useState([]);
   const [pillars, setPillars] = useState([]);
   const [newsList, setNewsList] = useState([]);
@@ -109,6 +111,7 @@ export function AppProvider({ children }) {
       .catch(fallback)
       .finally(() => setInitializing(false));
     const { data: sub } = supabase.auth.onAuthStateChange((event, next) => {
+      if (event === 'PASSWORD_RECOVERY') setRecovery(true);
       setSession(next);
       if (next || event === 'SIGNED_OUT') setOfflineUid(null);
     });
@@ -183,6 +186,8 @@ export function AppProvider({ children }) {
 
   const changeOwnPassword = async (password) => {
     await api.changeOwnPassword(password);
+    setRecovery(false);
+    setShowChangePassword(false);
     setProfile((p) => (p ? { ...p, must_change_password: false } : p));
     showToast('Sandi berhasil diganti', 'success');
   };
@@ -614,6 +619,9 @@ export function AppProvider({ children }) {
         authLoading,
         signIn,
         changeOwnPassword,
+        recovery,
+        showChangePassword,
+        setShowChangePassword,
         signUp,
         joinUktByCode,
         uktEvents,

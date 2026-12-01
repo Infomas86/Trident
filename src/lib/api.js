@@ -500,6 +500,20 @@ async function manageUser(body) {
 export const listUsers = async () => (await manageUser({ action: 'list' })).users;
 export const createUser = (input) => manageUser({ action: 'create', ...input });
 export const resetPassword = (userId, password, force = false) => manageUser({ action: 'reset_password', user_id: userId, password, force });
+// Kirim tautan reset ke email. Jawaban sama untuk email terdaftar maupun tidak (GoTrue tidak membocorkan).
+// Tautan mengarah ke situs web, tempat sandi baru dibuat.
+export async function requestPasswordReset(email, captchaToken) {
+  // Dari web: kembali ke alamat yang sedang dipakai. Dari APK (origin https://localhost): ke situs utama.
+  const o = window.location.origin;
+  const redirectTo = /^https:\/\/(?!localhost)/.test(o) ? o : 'https://trisula.pages.dev';
+  const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo, captchaToken });
+  if (!error) return;
+  if (/captcha/i.test(error.message)) throw new UserError('Verifikasi gagal, muat ulang halaman lalu coba lagi');
+  if (error.status === 429 || /rate limit|too many|seconds/i.test(error.message)) {
+    throw new UserError('Terlalu banyak permintaan. Tunggu beberapa menit, atau minta reset ke admin PAC Anda.');
+  }
+  throw error;
+}
 export const changeOwnPassword = async (password) => {
   const { error } = await supabase.auth.updateUser({ password });
   if (error) throw new UserError(/same|different/i.test(error.message) ? 'Sandi baru harus berbeda dari sandi sementara' : 'Gagal mengganti sandi: ' + error.message);
