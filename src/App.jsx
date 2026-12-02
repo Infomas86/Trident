@@ -17,6 +17,7 @@ const DonasiSection = lazy(() => import('./components/DonasiSection'));
 const DonasiVerifikasi = lazy(() => import('./components/DonasiVerifikasi'));
 const AkunSection = lazy(() => import('./components/AkunSection'));
 const UktSection = lazy(() => import('./components/UktSection'));
+import ProfilSection from './components/ProfilSection';
 import Footer from './components/Footer';
 import { CheckCircle, Info, AlertCircle } from 'lucide-react';
 
@@ -45,7 +46,7 @@ function MainContent() {
 
       {/* Toast Notification */}
       {toast && (
-        <div className="fixed bottom-6 right-6 z-50 animate-bounce no-print">
+        <div className="fixed bottom-20 lg:bottom-6 right-4 lg:right-6 z-50 animate-bounce no-print">
           <div className="flex items-center gap-2.5 px-4 py-3 rounded-xl bg-slate-50 border border-amber-500/50 text-slate-900 text-xs shadow-2xl backdrop-blur-md">
             {toast.type === 'error' ? (
               <AlertCircle className="w-4 h-4 text-rose-600" />
@@ -71,12 +72,15 @@ function MainContent() {
         {activeTab === 'ukt' && <UktSection />}
         {activeTab === 'verifikasi' && isAdmin && <DonasiVerifikasi />}
         {activeTab === 'akun' && isAdmin && <AkunSection />}
+        {activeTab === 'profil' && <ProfilSection />}
         </Suspense>
         </ErrorBoundary>
       </main>
 
       {/* Martial Arts Academy Footer */}
       <Footer />
+      {/* HP: ruang di bawah supaya menu bawah tidak menutupi footer */}
+      <div aria-hidden className={`${isAdmin ? 'xl:hidden' : 'lg:hidden'} h-16 no-print`} style={{ paddingBottom: 'env(safe-area-inset-bottom)' }} />
 
     </div>
   );

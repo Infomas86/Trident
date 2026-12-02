@@ -29,6 +29,11 @@ export function AppProvider({ children }) {
   const [activeTab, setActiveTab] = useState('visi');
   const [lockedModal, setLockedModal] = useState({ open: false, featureName: '' });
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
+  const [loginMode, setLoginMode] = useState('login'); // 'login' | 'register', mode awal saat jendela dibuka
+  const openLogin = (mode = 'login') => {
+    setLoginMode(mode);
+    setIsLoginModalOpen(true);
+  };
 
   // Data states: stats/hero/pillars/grounds/news/achievements/agendas come from Supabase; campaigns/donations from Supabase
   const [stats, setStats] = useState({ activeMembers: 0, medalsCount: 0, padepokanBranches: 0, uktPassRate: 0, masterCouncil: 0 });
@@ -412,7 +417,8 @@ export function AppProvider({ children }) {
   // Leave the admin-only tab when admin rights go away (logout, role change).
   useEffect(() => {
     if ((activeTab === 'verifikasi' || activeTab === 'akun') && !isAdmin) setActiveTab('visi');
-  }, [activeTab, isAdmin]);
+    if (activeTab === 'profil' && !currentUser) setActiveTab('visi');
+  }, [activeTab, isAdmin, currentUser?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Switch tab with access check
   const navigateToTab = (tabName) => {
@@ -422,6 +428,7 @@ export function AppProvider({ children }) {
       return;
     }
     if ((tabName === 'verifikasi' || tabName === 'akun') && !isAdmin) return;
+    if (tabName === 'profil' && !currentUser) return openLogin('login');
     setActiveTab(tabName);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -635,6 +642,8 @@ export function AppProvider({ children }) {
         signOut,
         refresh,
         isLoginModalOpen,
+        loginMode,
+        openLogin,
         setIsLoginModalOpen,
         currentUser,
         activeTab,

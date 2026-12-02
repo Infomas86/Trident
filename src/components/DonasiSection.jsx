@@ -241,7 +241,7 @@ export default function DonasiSection() {
 
                 {/* Progress bar visual */}
                 <div className="space-y-2 pt-2">
-                  <div className="flex justify-between items-end text-xs">
+                  <div className="flex flex-wrap justify-between items-end gap-x-3 gap-y-1 text-xs">
                     <div>
                       <span className="text-slate-500">Terkumpul: </span>
                       <strong className="text-base text-amber-500 font-bold">

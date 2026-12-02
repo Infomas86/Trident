@@ -4,6 +4,7 @@ import { ORGANIZATIONAL_HIERARCHY } from '../data/static';
 import { waNumber } from '../lib/phone';
 import OfficialsSection from './OfficialsSection';
 import UnitNavigator from './UnitNavigator';
+import BerandaMobile from './BerandaMobile';
 import { isTabEnabled } from '../config';
 import {
   Shield,
@@ -202,8 +203,11 @@ export default function VisiMisiSection() {
   return (
     <div className="space-y-16 py-6">
       
+      {/* HP: beranda ringkas; layar lebar: hero besar di bawah */}
+      <BerandaMobile heroData={heroData} onEditHero={() => { setHeroForm({ ...heroData }); setIsEditingHero(true); }} />
+
       {/* Hero Grandeur Header */}
-      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-b from-teal-50 via-slate-100 to-white border border-teal-200 p-8 sm:p-12 shadow-2xl">
+      <section className="hidden lg:block relative overflow-hidden rounded-3xl bg-gradient-to-b from-teal-50 via-slate-100 to-white border border-teal-200 p-8 sm:p-12 shadow-2xl">
         <div className="absolute top-0 right-0 w-96 h-96 bg-teal-600/10 rounded-full blur-3xl pointer-events-none" />
         <div className="absolute bottom-0 left-0 w-96 h-96 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
 
@@ -535,7 +539,7 @@ export default function VisiMisiSection() {
       {/* ========================================================================= */}
       {/* SECTION: INFO TEMPAT LATIHAN (PAR) & KONTAK PELATIH RESMI               */}
       {/* ========================================================================= */}
-      <section className="space-y-6">
+      <section id="tempat-latihan" className="space-y-6 scroll-mt-20">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
             <div className="inline-flex items-center gap-1.5 text-amber-500 text-xs font-bold uppercase tracking-widest mb-1">

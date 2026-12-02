@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import Turnstile from './Turnstile';
 import * as api from '../lib/api';
@@ -37,7 +37,7 @@ function PasswordInput({ value, onChange, autoComplete, minLength }) {
 const Label = ({ children }) => <label className="text-sm text-slate-700 font-semibold block mb-1.5">{children}</label>;
 
 export default function LoginPage() {
-  const { isLoginModalOpen, setIsLoginModalOpen, signIn, signUp, showToast } = useApp();
+  const { isLoginModalOpen, setIsLoginModalOpen, loginMode, signIn, signUp, showToast } = useApp();
   const [mode, setMode] = useState('login'); // 'login' | 'register' | 'forgot'
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -47,6 +47,10 @@ export default function LoginPage() {
   const [captcha, setCaptcha] = useState(null);
   const [captchaKey, setCaptchaKey] = useState(0);
   const [sent, setSent] = useState(false); // tautan reset sudah diminta
+
+  useEffect(() => {
+    if (isLoginModalOpen) { setMode(loginMode); setSent(false); }
+  }, [isLoginModalOpen, loginMode]);
 
   if (!isLoginModalOpen) return null;
 
