@@ -2,18 +2,22 @@ const KEYS = ['trident_offline_predikat', 'trident_cache_candidates', 'trident_c
 const ls = () => (typeof localStorage !== 'undefined' ? localStorage : null);
 
 // Antrean offline untuk penilaian rubrik per (userId, candidateId, materi).
-// Menyimpan ulang materi yang sama pada peserta yang sama menggantikan item lama.
+// Menyimpan ulang materi yang sama pada peserta yang sama menggantikan item lama namun menjaga baseGrade awal.
 export function enqueuePredikat(queue, item) {
-  const { failed: _failed, ...clean } = item;
+  const { failed: _failed, conflict: _conflict, ...clean } = item;
   const sameSlot = (q) => q.userId === clean.userId && q.candidateId === clean.candidateId && q.materi === clean.materi;
-  return [...queue.filter((q) => !sameSlot(q)), clean];
+  const existing = queue.find(sameSlot);
+  const baseGrade = existing && 'baseGrade' in existing ? existing.baseGrade : (clean.baseGrade ?? null);
+  return [...queue.filter((q) => !sameSlot(q)), { ...clean, baseGrade }];
 }
 
 // Timpa predikat dari server/cache dengan antrean perangkat milik penguji agar ketukan terakhir selalu tampak.
+// Item yang gagal/bentrok (failed) dilewati agar nilai asli dari server tetap terlihat saat penguji memilih resolusi.
 export function overlayPredikat(candidates, queueMine) {
-  if (!queueMine?.length) return candidates;
+  const active = queueMine?.filter((i) => !i.failed) ?? [];
+  if (!active.length) return candidates;
   return candidates.map((c) => {
-    const items = queueMine.filter((i) => i.candidateId === c.id);
+    const items = active.filter((i) => i.candidateId === c.id);
     if (!items.length) return c;
     const predikat = { ...(c.predikat ?? {}) };
     for (const item of items) {
@@ -38,7 +42,7 @@ export async function syncPredikatQueue(queue, save, { online = () => false } = 
       synced++;
     } catch (e) {
       if (!online()) return { remaining: [...remaining, ...queue.slice(i)], synced };
-      remaining.push({ ...queue[i], failed: e?.message || 'Gagal dikirim' });
+      remaining.push({ ...queue[i], failed: e?.message || 'Gagal dikirim', conflict: e?.code === 'CONFLICT' });
     }
   }
   return { remaining, synced };

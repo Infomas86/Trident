@@ -576,14 +576,15 @@ export function AppProvider({ children }) {
   const refreshCandidates = () => loaders.candidates().catch(() => showToast('Gagal menyegarkan data', 'error'));
 
   // Kirim antrean predikat offline; sekali jalan dalam satu waktu.
+  // Item berstatus `conflict` dilewati agar penguji memilih sendiri ("Timpa" atau "Pakai Server").
   const syncNow = async () => {
-    const snapshot = queueRef.current.filter((i) => i.userId === userId);
+    const snapshot = queueRef.current.filter((i) => i.userId === userId && !i.conflict);
     if (syncing.current || !session || !navigator.onLine || !snapshot.length) return;
     syncing.current = true;
     try {
       const r = await syncPredikatQueue(
         snapshot,
-        (item) => api.setPredikat(item.candidateId, item.materi, item.grade),
+        (item) => api.setPredikat(item.candidateId, item.materi, item.grade, { checkConflict: true, expectedGrade: item.baseGrade ?? null }),
         { online: () => navigator.onLine },
       );
       const keyOf = (i) => `${i.candidateId}:${i.materi}:${i.savedAt}`;
@@ -596,10 +597,15 @@ export function AppProvider({ children }) {
           return rem ? [rem] : [];
         }),
       );
-      const failedCount = r.remaining.filter((x) => x.failed).length;
+      const failedItems = r.remaining.filter((x) => x.failed);
+      const conflictCount = failedItems.filter((x) => x.conflict).length;
       if (r.synced) showToast(`${r.synced} predikat terkirim`, 'success');
-      if (failedCount) showToast(`${failedCount} predikat gagal dikirim, periksa panel offline`, 'error');
-      if (r.synced) await refreshCandidates();
+      if (conflictCount) {
+        showToast(`${conflictCount} nilai bentrok dengan penguji lain — pilih di panel peringatan`, 'error');
+      } else if (failedItems.length) {
+        showToast(`${failedItems.length} predikat gagal dikirim, periksa panel offline`, 'error');
+      }
+      if (r.synced || failedItems.length) await refreshCandidates();
     } finally {
       syncing.current = false;
     }
@@ -612,23 +618,41 @@ export function AppProvider({ children }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [profile?.id, !!session]);
 
-  // Buang satu predikat yang tersangkut di antrean (setelah konfirmasi).
+  // Buang satu predikat yang tersangkut di antrean (tanpa konfirmasi ekstra jika memang sudah bentrok/gagal).
   const discardQueued = (candidateId, materi) => {
-    if (!window.confirm('Buang predikat yang belum terkirim ini?')) return;
+    const existing = queueRef.current.find((i) => i.userId === userId && i.candidateId === candidateId && i.materi === materi);
+    if (!existing?.failed && !window.confirm('Buang predikat yang belum terkirim ini?')) return;
     setOfflineQueue(queueRef.current.filter((i) => !(i.userId === userId && i.candidateId === candidateId && i.materi === materi)));
+    refreshCandidates();
+  };
+
+  // Paksa timpa nilai di server memakai pilihan dari antrean offline (atas konfirmasi penguji).
+  const forceSyncQueued = async (candidateId, materi) => {
+    const item = queueRef.current.find((i) => i.userId === userId && i.candidateId === candidateId && i.materi === materi);
+    if (!item || !navigator.onLine || !session) return;
+    try {
+      await api.setPredikat(candidateId, materi, item.grade, { checkConflict: false });
+      setOfflineQueue(queueRef.current.filter((i) => !(i.userId === userId && i.candidateId === candidateId && i.materi === materi)));
+      showToast('Nilai berhasil ditimpa di server', 'success');
+      await refreshCandidates();
+    } catch (e) {
+      console.error(e);
+      showToast(e instanceof api.UserError ? e.message : 'Gagal menimpa nilai, periksa koneksi', 'error');
+    }
   };
 
   // Predikat huruf per materi (UKT model rubrik). Simpan ke antrean lokal dulu agar progres aman saat sinyal putus.
   const handleSetPredikat = async (candidateId, materi, grade) => {
     const target = candidatesList.find((c) => c.id === candidateId);
-    const item = { userId, candidateId, candidateName: target?.name, materi, grade, savedAt: new Date().toISOString() };
+    const baseGrade = target?.predikat?.[materi] ?? null;
+    const item = { userId, candidateId, candidateName: target?.name, materi, grade, baseGrade, savedAt: new Date().toISOString() };
     setOfflineQueue(enqueuePredikat(queueRef.current, item));
     if (!navigator.onLine || !session) {
       showToast('Disimpan di perangkat, akan dikirim saat sinyal kembali', 'info');
       return;
     }
     try {
-      await api.setPredikat(candidateId, materi, grade);
+      await api.setPredikat(candidateId, materi, grade, { checkConflict: baseGrade === null, expectedGrade: null });
       setOfflineQueue(
         queueRef.current.filter(
           (q) => !(q.userId === userId && q.candidateId === candidateId && q.materi === materi && q.savedAt === item.savedAt),
@@ -809,6 +833,7 @@ export function AppProvider({ children }) {
         isOnline,
         offlineQueue: offlineQueueMine,
         discardQueued,
+        forceSyncQueued,
         syncNow,
         handleSetPredikat,
         handleImportParticipants,

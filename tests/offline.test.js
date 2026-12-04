@@ -63,3 +63,40 @@ test('syncPredikatQueue online: error per item ditandai failed, sisanya tetap di
   assert.equal(r.synced, 2);
   assert.deepEqual(r.remaining.map((i) => [i.candidateId, i.failed]), [['b', 'ditolak']]);
 });
+
+test('enqueuePredikat menjaga baseGrade awal saat materi diubah berulang kali offline', () => {
+  let q = enqueuePredikat([], { userId: 'u1', candidateId: 'c1', materi: 'I', grade: 'B', baseGrade: null, savedAt: 't1' });
+  q = enqueuePredikat(q, { userId: 'u1', candidateId: 'c1', materi: 'I', grade: 'A', baseGrade: 'B', savedAt: 't2' });
+  assert.equal(q.length, 1);
+  assert.equal(q[0].grade, 'A');
+  assert.equal(q[0].baseGrade, null);
+});
+
+test('overlayPredikat melewati item yang gagal/bentrok agar nilai asli server tampil', () => {
+  const cands = [{ id: 'c1', predikat: { I: 'C', II: 'B' } }];
+  const out = overlayPredikat(cands, [
+    { candidateId: 'c1', materi: 'I', grade: 'A', failed: 'Sudah dinilai oleh zio', conflict: true },
+    { candidateId: 'c1', materi: 'II', grade: 'A' },
+  ]);
+  assert.deepEqual(out[0].predikat, { I: 'C', II: 'A' });
+});
+
+test('syncPredikatQueue menandai conflict: true saat error ber-kode CONFLICT', async () => {
+  const q = [
+    { candidateId: 'a', materi: 'I', grade: 'A' },
+    { candidateId: 'b', materi: 'II', grade: 'B' },
+  ];
+  const r = await syncPredikatQueue(
+    q,
+    async (i) => {
+      if (i.candidateId === 'a') {
+        const err = new Error('Materi I sudah dinilai "C" oleh zio');
+        err.code = 'CONFLICT';
+        throw err;
+      }
+    },
+    { online: () => true },
+  );
+  assert.equal(r.synced, 1);
+  assert.deepEqual(r.remaining, [{ candidateId: 'a', materi: 'I', grade: 'A', failed: 'Materi I sudah dinilai "C" oleh zio', conflict: true }]);
+});

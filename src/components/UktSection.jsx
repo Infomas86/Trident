@@ -21,7 +21,7 @@ const saveFile = (name, text, type = 'text/csv;charset=utf-8') => {
 export default function UktSection() {
   const {
     role, ROLES, currentUser, candidatesList, myCandidate, selectedEvent, canManageEvents,
-    isOnline, offlineQueue, syncNow, discardQueued,
+    isOnline, offlineQueue, syncNow, discardQueued, forceSyncQueued,
     handleSetPredikat, handleImportParticipants, handleDeleteCandidate, setIsLoginModalOpen, showToast,
   } = useApp();
   const canScore = !!selectedEvent; // admin PAC UKT itu, atau penguji yang memasukkan kodenya
@@ -167,14 +167,25 @@ export default function UktSection() {
                     className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-lg bg-white border border-rose-200 text-rose-700"
                   >
                     <span>
-                      <b>{item.candidateName || 'Peserta'}</b> · Materi {item.materi}: {item.failed}
+                      <b>{item.candidateName || 'Peserta'}</b> · Materi {item.materi} (offline:{' '}
+                      <b>{item.grade ?? 'kosong'}</b>) — {item.failed}
                     </span>
-                    <button
-                      onClick={() => discardQueued(item.candidateId, item.materi)}
-                      className="px-2.5 py-1 rounded bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 font-bold"
-                    >
-                      Buang
-                    </button>
+                    <div className="flex items-center gap-1.5">
+                      {isOnline && (
+                        <button
+                          onClick={() => forceSyncQueued(item.candidateId, item.materi)}
+                          className="px-2.5 py-1 rounded bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold"
+                        >
+                          Timpa jadi &ldquo;{item.grade ?? 'kosong'}&rdquo;
+                        </button>
+                      )}
+                      <button
+                        onClick={() => discardQueued(item.candidateId, item.materi)}
+                        className="px-2.5 py-1 rounded bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 font-bold"
+                      >
+                        Pakai Server
+                      </button>
+                    </div>
                   </div>
                 ))}
             </div>

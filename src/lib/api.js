@@ -308,9 +308,22 @@ export async function joinUktByCode(code) {
 }
 
 // Predikat huruf satu materi (grade null = hapus). Atomik di database: penguji lain tidak tertimpa.
-export async function setPredikat(candidateId, materi, grade) {
-  const { error } = await supabase.rpc('set_predikat', { p_id: candidateId, p_materi: materi, p_grade: grade });
-  if (error) throw error.message?.includes('diizinkan') ? new UserError('Tidak diizinkan menilai peserta ini') : error;
+export async function setPredikat(candidateId, materi, grade, { checkConflict = false, expectedGrade = null } = {}) {
+  const { error } = await supabase.rpc('set_predikat', {
+    p_id: candidateId,
+    p_materi: materi,
+    p_grade: grade,
+    p_expected_grade: expectedGrade ?? null,
+    p_check_conflict: Boolean(checkConflict),
+  });
+  if (!error) return;
+  if (error.message?.includes('KONFLIK_PREDIKAT:')) {
+    const err = new UserError(error.message.split('KONFLIK_PREDIKAT:')[1].trim());
+    err.code = 'CONFLICT';
+    throw err;
+  }
+  if (error.message?.includes('diizinkan')) throw new UserError('Tidak diizinkan menilai peserta ini');
+  throw error;
 }
 
 // Peserta model rubrik: tanpa nilai angka. Impor ulang hanya memperbarui data diri; predikat tidak disentuh.
