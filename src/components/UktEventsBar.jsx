@@ -12,7 +12,8 @@ const purgeDate = (d) => fmt(new Date(new Date(`${d}T00:00:00`).getTime() + 8 * 
 export default function UktEventsBar() {
   const {
     currentUser, isSuper, canManageEvents, uktEvents, selectedEvent, setSelectedEventId,
-    handleCreateUktEvent, handleRegenerateEventCode, handleDeleteUktEvent, showToast,
+    handleCreateUktEvent, handleRegenerateEventCode, handleDeleteUktEvent,
+    refreshUkt, uktRefreshing, showToast,
   } = useApp();
   const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' });
   const [form, setForm] = useState(null); // null = closed
@@ -40,15 +41,26 @@ export default function UktEventsBar() {
             <h3 className="text-sm font-bold text-slate-900">
               {canManageEvents ? (isSuper || !currentUser?.pac ? 'Daftar UKT' : `UKT ${currentUser.pac}`) : 'UKT yang Anda uji'}
             </h3>
-            {canManageEvents && (
+            <div className="flex items-center gap-2">
               <button
-                onClick={() => setForm({ name: '', examDate: today, location: '' })}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold"
+                type="button"
+                onClick={() => refreshUkt()}
+                disabled={uktRefreshing}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 disabled:opacity-50 text-slate-700 text-xs font-semibold"
               >
-                <CalendarPlus className="w-3.5 h-3.5" />
-                <span>Buat UKT Baru</span>
+                <RefreshCw className={`w-3.5 h-3.5 ${uktRefreshing ? 'animate-spin' : ''}`} />
+                <span>{uktRefreshing ? 'Menyegarkan...' : 'Segarkan'}</span>
               </button>
-            )}
+              {canManageEvents && (
+                <button
+                  onClick={() => setForm({ name: '', examDate: today, location: '' })}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold"
+                >
+                  <CalendarPlus className="w-3.5 h-3.5" />
+                  <span>Buat UKT Baru</span>
+                </button>
+              )}
+            </div>
           </div>
 
           {form && (

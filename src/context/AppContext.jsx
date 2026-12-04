@@ -50,6 +50,8 @@ export function AppProvider({ children }) {
   const [campaignList, setCampaignList] = useState([]);
   const [myDonations, setMyDonations] = useState([]);
   const [pendingDonations, setPendingDonations] = useState([]);
+  const [uktRefreshing, setUktRefreshing] = useState(false);
+  const lastUktSyncRef = useRef(0);
   const [siteContent, setSiteContent] = useState({});
   const [officials, setOfficials] = useState([]);
 
@@ -371,6 +373,54 @@ export function AppProvider({ children }) {
   const lazyLoaded = useRef(new Set());
   const refresh = () => runLoaders([...PUBLIC_LOADERS, ...USER_LOADERS, ...Object.entries(LAZY_TABS).filter(([tab]) => isTabEnabled(tab)).flatMap(([, names]) => names)]); // muat ulang manual
 
+  const refreshUkt = async ({ silent = false } = {}) => {
+    if (!userId || !navigator.onLine) return false;
+    lastUktSyncRef.current = Date.now();
+    setUktRefreshing(true);
+    try {
+      await loaders.events();
+      await Promise.all([loaders.candidates(), loaders.myResult()]);
+      if (!silent) showToast('Data UKT diperbarui', 'info');
+      return true;
+    } catch {
+      if (!silent) showToast('Gagal menyegarkan data UKT', 'error');
+      return false;
+    } finally {
+      setUktRefreshing(false);
+    }
+  };
+  const refreshUktRef = useRef(refreshUkt);
+  useEffect(() => {
+    refreshUktRef.current = refreshUkt;
+  });
+
+  useEffect(() => {
+    if (activeTab === 'ukt' && userId && navigator.onLine) {
+      refreshUktRef.current({ silent: true });
+    }
+  }, [activeTab, userId]);
+
+  useEffect(() => {
+    if (activeTab !== 'ukt' || !userId) return undefined;
+    const maybeSync = () => {
+      if (document.visibilityState === 'visible' && navigator.onLine && Date.now() - lastUktSyncRef.current >= 5000) {
+        refreshUktRef.current({ silent: true });
+      }
+    };
+    window.addEventListener('focus', maybeSync);
+    document.addEventListener('visibilitychange', maybeSync);
+    const timer = setInterval(() => {
+      if (document.visibilityState === 'visible' && navigator.onLine) {
+        refreshUktRef.current({ silent: true });
+      }
+    }, 20_000);
+    return () => {
+      window.removeEventListener('focus', maybeSync);
+      document.removeEventListener('visibilitychange', maybeSync);
+      clearInterval(timer);
+    };
+  }, [activeTab, userId]);
+
   useEffect(() => {
     runLoaders(PUBLIC_LOADERS, true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -642,6 +692,8 @@ export function AppProvider({ children }) {
         handleDeleteUktEvent,
         signOut,
         refresh,
+        refreshUkt,
+        uktRefreshing,
         isLoginModalOpen,
         loginMode,
         openLogin,
