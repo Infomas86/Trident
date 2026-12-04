@@ -21,7 +21,7 @@ const saveFile = (name, text, type = 'text/csv;charset=utf-8') => {
 
 export default function UktSection() {
   const {
-    role, ROLES, candidatesList, myCandidate, selectedEvent, canManageEvents,
+    role, ROLES, currentUser, candidatesList, myCandidate, selectedEvent, canManageEvents,
     handleSetPredikat, handleImportParticipants, handleDeleteCandidate, setIsLoginModalOpen, showToast,
   } = useApp();
   const canScore = !!selectedEvent; // admin PAC UKT itu, atau penguji yang memasukkan kodenya
@@ -153,6 +153,7 @@ export default function UktSection() {
           onDelete={canManageEvents ? handleDeleteCandidate : null}
           onExportExcel={exportExcel}
           area={selectedEvent.pac}
+          currentUserId={currentUser?.id ?? null}
         />
       ) : myCandidate && myTemplate ? (
         <div className="space-y-3">

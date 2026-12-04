@@ -21,7 +21,7 @@ function Progress({ c }) {
 }
 
 // Penilaian UKT model rubrik: pilih peserta, beri predikat A-E per materi. Tersimpan otomatis tiap ketukan.
-export default function RubrikUkt({ candidates, onGrade, onDelete, onExportExcel, area }) {
+export default function RubrikUkt({ candidates, onGrade, onDelete, onExportExcel, area, currentUserId = null }) {
   const { predikatQueueCount } = useApp();
   const [view, setView] = useState('input'); // 'input' | 'hasil'
   const [filter, setFilter] = useState('all');
@@ -39,6 +39,21 @@ export default function RubrikUkt({ candidates, onGrade, onDelete, onExportExcel
   // Panel selalu milik peserta yang terlihat di daftar: bila yang dipilih tersaring/terhapus, pakai yang teratas.
   const active = shown.find((x) => x.c.id === activeId) ?? shown[0] ?? null;
   const tpl = active && active.ti >= 0 ? TEMPLATE[active.ti] : null;
+
+  const handleGradeTap = (m, g) => {
+    if (!active) return;
+    const val = active.c.predikat?.[m.no];
+    const next = val === g ? null : g;
+    const gradedByOther = Boolean(val && active.c.examinerId && currentUserId && active.c.examinerId !== currentUserId);
+    if (gradedByOther) {
+      const who = active.c.examinerName || 'penguji lain';
+      const msg = next
+        ? `Materi ${m.no} (${m.judul}) sudah dinilai "${val}" oleh ${who}. Yakin ingin menimpa menjadi "${next}"?`
+        : `Materi ${m.no} (${m.judul}) sudah dinilai "${val}" oleh ${who}. Yakin ingin menghapus nilai ini?`;
+      if (!window.confirm(msg)) return;
+    }
+    onGrade(active.c.id, m.no, next);
+  };
 
   const tab = (key, label, color) => (
     <button
@@ -164,7 +179,9 @@ export default function RubrikUkt({ candidates, onGrade, onDelete, onExportExcel
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block text-sm font-bold text-slate-900 truncate">{c.name}</span>
-                    <span className="block text-[11px] text-slate-500 truncate">{c.branch || c.regNumber}</span>
+                    <span className="block text-[11px] text-slate-500 truncate">
+                      {[c.branch || c.regNumber, gradedCount(c).done > 0 && c.examinerName ? `Dinilai ${c.examinerName}` : null].filter(Boolean).join(' · ')}
+                    </span>
                   </span>
                   <Progress c={c} />
                 </button>
@@ -179,6 +196,18 @@ export default function RubrikUkt({ candidates, onGrade, onDelete, onExportExcel
                   <div className="min-w-0">
                     <div className="text-lg font-bold">{active.c.name}</div>
                     <div className="text-xs text-teal-100">{[active.c.branch, active.c.regNumber].filter(Boolean).join(' · ')}</div>
+                    {gradedCount(active.c).done > 0 && active.c.examinerName && (() => {
+                      const gradedByOther = Boolean(active.c.examinerId && currentUserId && active.c.examinerId !== currentUserId);
+                      return (
+                        <span
+                          className={`mt-1.5 inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
+                            gradedByOther ? 'bg-amber-400 text-slate-950' : 'bg-teal-800 text-teal-100'
+                          }`}
+                        >
+                          {gradedByOther ? `Sudah dinilai oleh ${active.c.examinerName}` : `Dinilai oleh ${active.c.examinerName}`}
+                        </span>
+                      );
+                    })()}
                   </div>
                   {onDelete && (
                     <button
@@ -223,7 +252,7 @@ export default function RubrikUkt({ candidates, onGrade, onDelete, onExportExcel
                           {GRADES.map((g) => (
                             <button
                               key={g}
-                              onClick={() => onGrade(active.c.id, m.no, val === g ? null : g)}
+                              onClick={() => handleGradeTap(m, g)}
                               aria-pressed={val === g}
                               className={`w-11 h-10 rounded-lg border text-sm font-bold ${
                                 val === g ? 'bg-teal-700 border-teal-700 text-white' : `bg-slate-50 text-slate-600 ${val ? 'border-slate-200' : 'border-dashed border-slate-300'}`

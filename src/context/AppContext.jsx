@@ -390,8 +390,10 @@ export function AppProvider({ children }) {
     }
   };
   const refreshUktRef = useRef(refreshUkt);
+  const loadersRef = useRef(loaders);
   useEffect(() => {
     refreshUktRef.current = refreshUkt;
+    loadersRef.current = loaders;
   });
 
   useEffect(() => {
@@ -413,13 +415,86 @@ export function AppProvider({ children }) {
       if (document.visibilityState === 'visible' && navigator.onLine) {
         refreshUktRef.current({ silent: true });
       }
-    }, 20_000);
+    }, 15_000);
     return () => {
       window.removeEventListener('focus', maybeSync);
       document.removeEventListener('visibilitychange', maybeSync);
       clearInterval(timer);
     };
   }, [activeTab, userId]);
+
+  const hasSession = Boolean(session);
+  // Sinkronisasi real-time (< 1 detik) saat penguji/admin lain mengubah nilai atau acara UKT.
+  useEffect(() => {
+    if (activeTab !== 'ukt' || !userId || !hasSession || !isOnline) return undefined;
+    let candTimer = null;
+    let evTimer = null;
+    const scheduleCandidates = () => {
+      clearTimeout(candTimer);
+      candTimer = setTimeout(() => {
+        loadersRef.current.candidates().catch(() => {});
+      }, 300);
+    };
+    const scheduleEvents = () => {
+      clearTimeout(evTimer);
+      evTimer = setTimeout(() => {
+        loadersRef.current.events().catch(() => {});
+      }, 400);
+    };
+
+    const channel = supabase.channel(`ukt-live-${selectedEventId || 'all'}`);
+    if (selectedEventId) {
+      channel.on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'ukt_candidates', filter: `event_id=eq.${selectedEventId}` },
+        (payload) => {
+          lastUktSyncRef.current = Date.now();
+          if (payload.eventType === 'UPDATE' && payload.new?.id) {
+            let matched = false;
+            setCandidatesList((list) => {
+              const next = list.map((c) => {
+                if (c.id !== payload.new.id) return c;
+                matched = true;
+                return {
+                  ...c,
+                  name: payload.new.name ?? c.name,
+                  branch: payload.new.branch ?? c.branch,
+                  currentBelt: payload.new.current_belt ?? c.currentBelt,
+                  targetBelt: payload.new.target_belt ?? c.targetBelt,
+                  predikat: payload.new.predikat ?? {},
+                  examinerId: payload.new.examiner_id ?? null,
+                  examinerName: payload.new.examiner_name ?? null,
+                  updatedAt: payload.new.updated_at ?? c.updatedAt,
+                };
+              });
+              if (matched && selectedEventIdRef.current) {
+                saveCache('trident_cache_candidates', {
+                  events: uktEventsRef.current,
+                  eventId: selectedEventIdRef.current,
+                  list: next,
+                });
+              }
+              return matched ? next : list;
+            });
+            if (!matched) scheduleCandidates();
+            return;
+          }
+          scheduleCandidates();
+        },
+      );
+    }
+    channel.on('postgres_changes', { event: '*', schema: 'public', table: 'ukt_events' }, () => {
+      lastUktSyncRef.current = Date.now();
+      scheduleEvents();
+    });
+    channel.subscribe();
+
+    return () => {
+      clearTimeout(candTimer);
+      clearTimeout(evTimer);
+      supabase.removeChannel(channel);
+    };
+  }, [activeTab, userId, selectedEventId, isOnline, hasSession]);
 
   useEffect(() => {
     runLoaders(PUBLIC_LOADERS, true);
@@ -535,7 +610,7 @@ export function AppProvider({ children }) {
       if (c.id !== candidateId) return c;
       const predikat = { ...c.predikat };
       if (grade) predikat[materi] = grade; else delete predikat[materi];
-      return { ...c, predikat };
+      return { ...c, predikat, examinerId: userId, examinerName: currentUser?.name ?? c.examinerName };
     }));
     if (navigator.onLine && session) {
       try {
