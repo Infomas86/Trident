@@ -198,14 +198,14 @@ export function AppProvider({ children }) {
     showToast('Sandi berhasil diganti', 'success');
   };
 
-  const signIn = async (email, password, captchaToken) => {
-    const r = await api.signIn(email, password, captchaToken);
+  const signIn = async (email, password) => {
+    const r = await api.signIn(email, password);
     if (r === 'locked') {
       showToast('Terlalu banyak percobaan gagal untuk akun ini. Coba lagi dalam 15 menit.', 'error');
       return false;
     }
     if (r === 'captcha') {
-      showToast('Verifikasi gagal, muat ulang halaman lalu coba lagi', 'error');
+      showToast('CAPTCHA masih aktif di Supabase Auth. Matikan di Dashboard Supabase → Authentication → Attack Protection.', 'error');
       return false;
     }
     if (r === 'network_error') {
@@ -226,9 +226,9 @@ export function AppProvider({ children }) {
   };
 
   // Self sign-up always creates an anggota account.
-  const signUp = async ({ fullName, email, password, regCode, captchaToken }) => {
+  const signUp = async ({ fullName, email, password, regCode }) => {
     try {
-      const { session: s } = await api.signUp(email, password, fullName, regCode, captchaToken);
+      const { session: s } = await api.signUp(email, password, fullName, regCode);
       showToast(s ? 'Akun berhasil dibuat. Selamat datang!' : 'Pendaftaran berhasil. Cek email Anda dan klik link konfirmasi sebelum bisa masuk.', 'success');
       if (s) setIsLoginModalOpen(false);
       return true;
@@ -257,7 +257,7 @@ export function AppProvider({ children }) {
 
   const handleCreateUktEvent = async (input) => {
     try {
-      const { id } = await api.createUktEvent({ ...input, pac: profile?.pac });
+      const { id } = await api.createUktEvent({ ...input, pac: isSuper ? null : profile?.pac });
       await loaders.events();
       setSelectedEventId(id);
       showToast('UKT baru berhasil dibuat. Bagikan kode ke para penguji.', 'success');

@@ -9,9 +9,11 @@ const gen = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => A
 
 // Admin membuat & membagikan kode pendaftaran; hanya pemegang kode yang bisa daftar mandiri.
 export default function RegCodesSection() {
-  const { showToast, currentUser } = useApp();
+  const { showToast, currentUser, isSuper } = useApp();
+  const lockPac = !isSuper && !!currentUser?.pac;
+  const defaultPac = lockPac ? currentUser.pac : '';
   const [codes, setCodes] = useState(() => memoGet('regcodes') ?? []);
-  const [form, setForm] = useState({ code: gen(), label: '', pac: currentUser?.pac ?? '' });
+  const [form, setForm] = useState({ code: gen(), label: '', pac: defaultPac });
   const [busy, setBusy] = useState(false);
   const [edit, setEdit] = useState(null); // { code, label, pac }
 
@@ -29,7 +31,7 @@ export default function RegCodesSection() {
     e.preventDefault();
     if (form.code.trim().length < 6) return showToast('Kode minimal 6 karakter', 'error');
     if (await run(() => api.createRegCode(form), 'Kode pendaftaran dibuat'))
-      setForm({ code: gen(), label: '', pac: currentUser?.pac ?? '' });
+      setForm({ code: gen(), label: '', pac: defaultPac });
   };
   const saveEdit = async () => {
     if (await run(() => api.updateRegCode(edit.code, edit), 'Kode diperbarui')) setEdit(null);
@@ -53,7 +55,7 @@ export default function RegCodesSection() {
           <button type="button" onClick={() => setForm({ ...form, code: gen() })} className="shrink-0 px-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs text-slate-700">Acak</button>
         </div>
         <input className={input} placeholder="Label (opsional, mis. Angkatan 2026)" value={form.label} onChange={(e) => setForm({ ...form, label: e.target.value })} />
-        <input className={input} list="pac-options" placeholder="PAC (kosong = pusat)" value={form.pac} onChange={(e) => setForm({ ...form, pac: e.target.value })} disabled={!!currentUser?.pac} />
+        <input className={input} list="pac-options" placeholder="PAC (kosong = pusat)" value={form.pac} onChange={(e) => setForm({ ...form, pac: e.target.value })} disabled={lockPac} />
         <button type="submit" disabled={busy} className="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-slate-950 text-xs font-bold">Buat Kode</button>
       </form>
 
@@ -70,7 +72,7 @@ export default function RegCodesSection() {
                 {edit?.code === c.code ? (
                   <>
                     <td className="px-3 py-2"><input className={input} value={edit.label ?? ''} onChange={(e) => setEdit({ ...edit, label: e.target.value })} /></td>
-                    <td className="px-3 py-2"><input className={input} list="pac-options" placeholder="kosong = pusat" value={edit.pac ?? ''} onChange={(e) => setEdit({ ...edit, pac: e.target.value })} disabled={!!currentUser?.pac} /></td>
+                    <td className="px-3 py-2"><input className={input} list="pac-options" placeholder="kosong = pusat" value={edit.pac ?? ''} onChange={(e) => setEdit({ ...edit, pac: e.target.value })} disabled={lockPac} /></td>
                   </>
                 ) : (
                   <>

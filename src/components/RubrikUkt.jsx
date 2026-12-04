@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Search, X, FileText, Trash2, CloudOff } from 'lucide-react';
+import { Search, X, FileText, FileSpreadsheet, Trash2, CloudOff } from 'lucide-react';
 import { TEMPLATE, GRADES, templateIndex, gradedCount } from '../lib/rubrik';
 import SertifikatUkt from './SertifikatUkt';
 import { useApp } from '../context/AppContext';
@@ -21,7 +21,7 @@ function Progress({ c }) {
 }
 
 // Penilaian UKT model rubrik: pilih peserta, beri predikat A-E per materi. Tersimpan otomatis tiap ketukan.
-export default function RubrikUkt({ candidates, onGrade, onDelete, area }) {
+export default function RubrikUkt({ candidates, onGrade, onDelete, onExportExcel, area }) {
   const { predikatQueueCount } = useApp();
   const [view, setView] = useState('input'); // 'input' | 'hasil'
   const [filter, setFilter] = useState('all');
@@ -94,7 +94,7 @@ export default function RubrikUkt({ candidates, onGrade, onDelete, area }) {
           <span>{predikatQueueCount} predikat tersimpan di HP ini, menunggu sinyal untuk dikirim otomatis.</span>
         </div>
       )}
-      <div className="flex gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         {[['input', 'Input Penilaian'], ['hasil', 'Lihat Hasil']].map(([k, label]) => (
           <button
             key={k}
@@ -104,6 +104,17 @@ export default function RubrikUkt({ candidates, onGrade, onDelete, area }) {
             {label}
           </button>
         ))}
+        {onExportExcel && (
+          <button
+            type="button"
+            onClick={() => onExportExcel(shown.map((x) => x.c))}
+            disabled={shown.length === 0}
+            className="flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-600 disabled:opacity-45 text-white text-xs font-bold"
+          >
+            <FileSpreadsheet className="w-4 h-4" />
+            <span>Ekspor Excel</span>
+          </button>
+        )}
       </div>
 
       {filterBar}

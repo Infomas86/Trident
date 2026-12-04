@@ -11,7 +11,7 @@ const purgeDate = (d) => fmt(new Date(new Date(`${d}T00:00:00`).getTime() + 8 * 
 // everyone else enters a code to become examiner of that one event.
 export default function UktEventsBar() {
   const {
-    currentUser, canManageEvents, uktEvents, selectedEvent, setSelectedEventId,
+    currentUser, isSuper, canManageEvents, uktEvents, selectedEvent, setSelectedEventId,
     handleCreateUktEvent, handleRegenerateEventCode, handleDeleteUktEvent, showToast,
   } = useApp();
   const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' });
@@ -38,7 +38,7 @@ export default function UktEventsBar() {
         <div className="trident-card rounded-2xl p-5 border border-slate-200 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-sm font-bold text-slate-900">
-              {canManageEvents ? `UKT ${currentUser?.pac ? currentUser.pac : '(semua PAC)'}` : 'UKT yang Anda uji'}
+              {canManageEvents ? (isSuper || !currentUser?.pac ? 'Daftar UKT' : `UKT ${currentUser.pac}`) : 'UKT yang Anda uji'}
             </h3>
             {canManageEvents && (
               <button

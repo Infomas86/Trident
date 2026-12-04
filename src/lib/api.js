@@ -13,13 +13,13 @@ export class UserError extends Error {}
 // kunci 5x-gagal/15-menit per akun secara aman (lihat komentar di fungsi itu). Mengembalikan
 // 'locked' | 'unconfirmed' | 'bad_credentials' | 'network_error' saat gagal, atau true saat
 // berhasil (sesi sudah ditaruh di klien lewat supabase.auth.setSession).
-export async function signIn(email, password, captchaToken) {
+export async function signIn(email, password) {
   let res;
   try {
     res = await fetch(`${supabase.supabaseUrl}/functions/v1/login`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', apikey: supabase.supabaseKey },
-      body: JSON.stringify({ email, password, captchaToken }),
+      body: JSON.stringify({ email, password }),
     });
   } catch {
     return 'network_error';
@@ -53,13 +53,13 @@ export async function getProfile(userId) {
 
 // --- Daftar mandiri ---
 // Self sign-up always creates an 'anggota' profile (DB trigger); the name travels as metadata.
-export async function signUp(email, password, fullName, regCode, captchaToken) {
+export async function signUp(email, password, fullName, regCode) {
   // Kode pendaftaran diperiksa trigger di database saat akun dibuat (tidak ada pemeriksaan publik terpisah).
-  const { data, error } = await supabase.auth.signUp({ email, password, options: { captchaToken, data: { full_name: fullName, reg_code: regCode } } });
+  const { data, error } = await supabase.auth.signUp({ email, password, options: { data: { full_name: fullName, reg_code: regCode } } });
   if (error) {
     if (/registered|exists/i.test(error.message)) throw new UserError('Email sudah terdaftar, silakan masuk');
     if (/password/i.test(error.message)) throw new UserError('Kata sandi terlalu lemah (minimal 8 karakter)');
-    if (/captcha/i.test(error.message)) throw new UserError('Verifikasi gagal, muat ulang halaman lalu coba lagi');
+    if (/captcha/i.test(error.message)) throw new UserError('CAPTCHA masih aktif di Supabase Auth. Matikan di Dashboard Supabase.');
     if (/Database error|KODE_PENDAFTARAN/i.test(error.message)) throw new UserError('Kode pendaftaran salah atau tidak aktif. Minta kode ke admin organisasi.');
     throw error;
   }
@@ -502,13 +502,13 @@ export const createUser = (input) => manageUser({ action: 'create', ...input });
 export const resetPassword = (userId, password, force = false) => manageUser({ action: 'reset_password', user_id: userId, password, force });
 // Kirim tautan reset ke email. Jawaban sama untuk email terdaftar maupun tidak (GoTrue tidak membocorkan).
 // Tautan mengarah ke situs web, tempat sandi baru dibuat.
-export async function requestPasswordReset(email, captchaToken) {
+export async function requestPasswordReset(email) {
   // Dari web: kembali ke alamat yang sedang dipakai. Dari APK (origin https://localhost): ke situs utama.
   const o = window.location.origin;
   const redirectTo = /^https:\/\/(?!localhost)/.test(o) ? o : 'https://trisula.pages.dev';
-  const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo, captchaToken });
+  const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo });
   if (!error) return;
-  if (/captcha/i.test(error.message)) throw new UserError('Verifikasi gagal, muat ulang halaman lalu coba lagi');
+  if (/captcha/i.test(error.message)) throw new UserError('CAPTCHA masih aktif di Supabase Auth. Matikan di Dashboard Supabase.');
   if (error.status === 429 || /rate limit|too many|seconds/i.test(error.message)) {
     throw new UserError('Terlalu banyak permintaan. Tunggu beberapa menit, atau minta reset ke admin PAC Anda.');
   }

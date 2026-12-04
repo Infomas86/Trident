@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import { useApp } from '../context/AppContext';
-import Turnstile from './Turnstile';
 import * as api from '../lib/api';
 import { X, Lock, Eye, EyeOff, UserPlus, Mail } from 'lucide-react';
 import logoPagarNusa from '../assets/logo-pagarnusa.png';
@@ -44,8 +43,6 @@ export default function LoginPage() {
   const [fullName, setFullName] = useState('');
   const [regCode, setRegCode] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const [captcha, setCaptcha] = useState(null);
-  const [captchaKey, setCaptchaKey] = useState(0);
   const [sent, setSent] = useState(false); // tautan reset sudah diminta
 
   useEffect(() => {
@@ -59,22 +56,20 @@ export default function LoginPage() {
     try {
       if (await fn()) setPassword('');
     } finally {
-      setCaptcha(null);
-      setCaptchaKey((k) => k + 1); // token sekali pakai
       setSubmitting(false);
     }
   };
 
   const handleLogin = (e) => {
     e.preventDefault();
-    run(() => signIn(email.trim(), password, captcha));
+    run(() => signIn(email.trim(), password));
   };
 
   const handleForgot = (e) => {
     e.preventDefault();
     run(async () => {
       try {
-        await api.requestPasswordReset(email.trim(), captcha);
+        await api.requestPasswordReset(email.trim());
         setSent(true);
         return true;
       } catch (err) {
@@ -87,7 +82,7 @@ export default function LoginPage() {
   const handleRegister = (e) => {
     e.preventDefault();
     run(() =>
-      signUp({ fullName: fullName.trim(), email: email.trim(), regCode: regCode.trim(), password, captchaToken: captcha }),
+      signUp({ fullName: fullName.trim(), email: email.trim(), regCode: regCode.trim(), password }),
     );
   };
 
@@ -147,8 +142,7 @@ export default function LoginPage() {
                   <Label>Email</Label>
                   <input type="email" autoCapitalize="none" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="nama@email.com" autoComplete="username" className={inputCls} required />
                 </div>
-                <Turnstile key={mode} resetKey={captchaKey} onToken={setCaptcha} />
-                <button type="submit" disabled={submitting || !captcha} className={submitCls}>
+                <button type="submit" disabled={submitting} className={submitCls}>
                   <Mail className="w-4 h-4" />
                   <span>{submitting ? 'Memproses...' : 'Kirim Tautan Reset'}</span>
                 </button>
@@ -167,8 +161,7 @@ export default function LoginPage() {
                   <button type="button" onClick={() => switchMode('forgot')} className="text-xs text-teal-700 hover:underline">Lupa kata sandi?</button>
                 </div>
               </div>
-              <Turnstile key={mode} resetKey={captchaKey} onToken={setCaptcha} />
-              <button type="submit" disabled={submitting || !captcha} className={submitCls}>
+              <button type="submit" disabled={submitting} className={submitCls}>
                 <Lock className="w-4 h-4" />
                 <span>{submitting ? 'Memproses...' : 'Masuk'}</span>
               </button>
@@ -192,8 +185,7 @@ export default function LoginPage() {
                 <Label>Kata Sandi (minimal 8 karakter)</Label>
                 <PasswordInput value={password} onChange={setPassword} autoComplete="new-password" minLength={8} />
               </div>
-              <Turnstile key={mode} resetKey={captchaKey} onToken={setCaptcha} />
-              <button type="submit" disabled={submitting || !captcha} className={submitCls}>
+              <button type="submit" disabled={submitting} className={submitCls}>
                 <UserPlus className="w-4 h-4" />
                 <span>{submitting ? 'Memproses...' : 'Daftar'}</span>
               </button>
