@@ -4,7 +4,7 @@ import UktEventsBar from './UktEventsBar';
 import RubrikUkt from './RubrikUkt';
 import SertifikatUkt from './SertifikatUkt';
 import { TEMPLATE, templateFor, parseRubrikCsv, buildRubrikCsv, IMPORT_SAMPLE } from '../lib/rubrik';
-import { GraduationCap, Lock, Upload, Download, UserPlus, X, Wifi, WifiOff, RefreshCw } from 'lucide-react';
+import { Lock, Upload, Download, UserPlus, X, Wifi, WifiOff, RefreshCw } from 'lucide-react';
 
 const input = 'w-full px-3 py-2 rounded-lg bg-white border border-slate-200 text-slate-900 text-xs focus:border-teal-600 outline-none';
 const EMPTY = { regNumber: '', name: '', branch: '', tingkat: 0 };
@@ -31,17 +31,17 @@ export default function UktSection() {
 
   if (role === ROLES.PUBLIC) {
     return (
-      <div className="py-12 max-w-2xl mx-auto text-center space-y-6">
-        <div className="w-20 h-20 rounded-3xl bg-amber-50 border border-amber-200 flex items-center justify-center mx-auto">
-          <Lock className="w-10 h-10 text-amber-500" />
+      <div className="py-12 max-w-md mx-auto text-center space-y-5">
+        <div className="w-16 h-16 rounded-full bg-[#F6EFE0] flex items-center justify-center mx-auto">
+          <Lock className="w-7 h-7 text-[#C28317]" />
         </div>
-        <div className="space-y-2">
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 font-['Cinzel']">Ujian Kenaikan Tingkat Terkunci</h2>
-          <p className="text-sm text-slate-500 max-w-md mx-auto">
-            Hasil UKT hanya dapat dilihat anggota yang sudah masuk. Penilaian hanya untuk penguji dan admin.
+        <div className="space-y-1.5">
+          <h2 className="text-2xl font-extrabold text-[#053B2F] tracking-tight">UKT Terkunci</h2>
+          <p className="text-sm text-[#053B2F]/65">
+            Hasil UKT hanya dapat dilihat anggota terdaftar. Penilaian khusus penguji &amp; admin.
           </p>
         </div>
-        <button onClick={() => setIsLoginModalOpen(true)} className="px-6 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs">
+        <button onClick={() => setIsLoginModalOpen(true)} className="px-6 py-3 rounded-full bg-[#E0A12E] hover:bg-[#D19022] text-[#053B2F] font-extrabold text-xs shadow-sm">
           Masuk / Daftar
         </button>
       </div>
@@ -80,27 +80,24 @@ export default function UktSection() {
     <div className="space-y-6 py-6">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
-          <div className="inline-flex items-center gap-1.5 text-amber-600 text-xs font-bold uppercase tracking-widest mb-1">
-            <GraduationCap className="w-3.5 h-3.5" />
-            <span>Evaluasi Tingkatan</span>
-          </div>
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 font-['Cinzel']">Ujian Kenaikan Tingkat</h2>
-          <p className="text-xs sm:text-sm text-slate-500">Penilaian predikat per materi sesuai rubrik resmi tiap tingkatan.</p>
+          <span className="text-xs font-bold uppercase tracking-wider text-[#C28317]">Evaluasi Tingkatan</span>
+          <h2 className="text-2xl sm:text-3xl font-extrabold text-[#053B2F] tracking-tight mt-0.5">Ujian Kenaikan Tingkat</h2>
+          <p className="text-xs sm:text-sm text-[#053B2F]/65">Penilaian predikat per materi sesuai rubrik resmi tiap tingkatan.</p>
         </div>
 
         {canScore && (
           <div className="flex items-center gap-2 flex-wrap">
-            <button onClick={() => setAddForm(addForm ? null : EMPTY)} className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold">
+            <button onClick={() => setAddForm(addForm ? null : EMPTY)} className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#E0A12E] hover:bg-[#D19022] text-[#053B2F] text-xs font-extrabold shadow-xs">
               <UserPlus className="w-4 h-4" /><span>Tambah Peserta</span>
             </button>
-            <button onClick={() => setImportOpen(true)} className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 text-xs font-semibold">
-              <Upload className="w-4 h-4" /><span>Impor Peserta (CSV)</span>
+            <button onClick={() => setImportOpen(true)} className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#EDF5F2] hover:bg-[#dcebe6] text-[#053B2F] text-xs font-bold">
+              <Upload className="w-4 h-4" /><span>Impor CSV</span>
             </button>
             <button
               onClick={() => saveFile(`hasil-ukt-${new Date().toISOString().slice(0, 10)}.csv`, '﻿' + buildRubrikCsv(candidatesList))}
-              className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-teal-700 hover:bg-teal-600 text-white text-xs font-bold"
+              className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#053B2F] hover:bg-[#074E3E] text-[#FAF9F6] text-xs font-bold"
             >
-              <Download className="w-4 h-4" /><span>Ekspor Hasil (CSV)</span>
+              <Download className="w-4 h-4" /><span>Ekspor CSV</span>
             </button>
           </div>
         )}

@@ -1,8 +1,8 @@
 import { isTabEnabled } from '../config';
 import React, { useState } from 'react';
-import TridentIcon from './TridentIcon';
 import { useApp } from '../context/AppContext';
-import { Shield, Heart, MapPin, Phone, Mail, Award, Edit3, Save } from 'lucide-react';
+import { MapPin, Phone, Mail, Edit3, Save } from 'lucide-react';
+import logoPagarNusa from '../assets/logo-pagarnusa.png';
 
 export default function Footer() {
   const { navigateToTab, siteContent, isAdmin, handleUpdateSiteContent } = useApp();
@@ -27,61 +27,55 @@ export default function Footer() {
   };
 
   return (
-    <footer className="mt-12 lg:mt-20 pb-24 lg:pb-0 border-t border-teal-200 bg-white text-slate-500 no-print">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+    <footer className="mt-12 lg:mt-20 pb-28 lg:pb-0 bg-[#EDF5F2]/65 text-[#053B2F]/70 no-print">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 lg:py-12">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
-          
+
           {/* Brand & Motto */}
-          <div className="space-y-4 md:col-span-2">
+          <div className="space-y-3 md:col-span-2">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-teal-700 to-amber-600 p-[2px]">
-                <div className="w-full h-full bg-white rounded-[10px] flex items-center justify-center">
-                  <TridentIcon className="w-6 h-6 text-amber-500" />
-                </div>
+              <div className="w-10 h-10 rounded-full bg-white p-1.5 shadow-sm flex items-center justify-center">
+                <img src={logoPagarNusa} alt="Pagar Nusa" className="w-full h-full object-contain" />
               </div>
-              <span className="font-extrabold text-xl tracking-wider text-amber-500 font-['Cinzel']">
-                PAGAR NUSA KOTA BATAM
+              <span className="font-extrabold text-lg tracking-tight text-[#053B2F]">
+                Pagar Nusa Kota Batam
               </span>
             </div>
-            
-            <p className="text-xs text-slate-500 leading-relaxed max-w-md">
-              Perguruan Pencak Silat Nahdlatul Ulama Pagar Nusa yang berlandaskan keluhuran budi pekerti, ketangguhan fisik terukur, serta evaluasi kenaikan tingkat transparan berbasis 4 Pos Penilaian standar internasional.
-            </p>
 
-            <div className="text-[11px] text-slate-500 font-mono">
-              Sistem Manajemen Perguruan & Evaluasi UKT
-            </div>
+            <p className="text-xs text-[#053B2F]/65 leading-relaxed max-w-md">
+              Perguruan Pencak Silat Nahdlatul Ulama Pagar Nusa Kota Batam — membina raga, menata rasa, serta menyelenggarakan Ujian Kenaikan Tingkat terpadu.
+            </p>
           </div>
 
           {/* Quick Links */}
           <div className="space-y-3">
-            <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider font-['Cinzel']">
-              Modul Perguruan
+            <h4 className="text-xs font-extrabold text-[#053B2F] uppercase tracking-wider">
+              Menu Utama
             </h4>
             <ul className="space-y-2 text-xs">
               <li>
                 <button
                   onClick={() => navigateToTab('visi')}
-                  className="hover:text-amber-500 transition-colors"
+                  className="hover:text-[#053B2F] font-medium transition-colors"
                 >
-                  Visi, Misi & Sejarah Perguruan
+                  Beranda &amp; Sejarah
                 </button>
               </li>
               <li>
                 <button
                   onClick={() => navigateToTab('berita')}
-                  className="hover:text-amber-500 transition-colors"
+                  className="hover:text-[#053B2F] font-medium transition-colors"
                 >
-                  Warta & Berita Resmi
+                  Kabar Batam
                 </button>
               </li>
               {isTabEnabled('prestasi') && (
               <li>
                   <button
                     onClick={() => navigateToTab('prestasi')}
-                    className="hover:text-amber-500 transition-colors"
+                    className="hover:text-[#053B2F] font-medium transition-colors"
                   >
-                    Galeri Prestasi Atlet
+                    Galeri Prestasi
                   </button>
                 </li>
               )}
@@ -89,16 +83,16 @@ export default function Footer() {
               <li>
                   <button
                     onClick={() => navigateToTab('agenda')}
-                    className="hover:text-amber-500 transition-colors"
+                    className="hover:text-[#053B2F] font-medium transition-colors"
                   >
-                    Agenda Kegiatan & RSVP
+                    Agenda Kegiatan
                   </button>
                 </li>
               )}
               <li>
                 <button
                   onClick={() => navigateToTab('donasi')}
-                  className="hover:text-amber-500 transition-colors"
+                  className="hover:text-[#053B2F] font-medium transition-colors"
                 >
                   Donasi Sarana
                 </button>
@@ -106,7 +100,7 @@ export default function Footer() {
               <li>
                 <button
                   onClick={() => navigateToTab('ukt')}
-                  className="hover:text-amber-500 transition-colors"
+                  className="hover:text-[#053B2F] font-medium transition-colors"
                 >
                   Ujian Kenaikan Tingkat
                 </button>
@@ -117,26 +111,26 @@ export default function Footer() {
           {/* Contact & Secretariate */}
           <div className="space-y-3">
             <div className="flex items-center justify-between gap-2">
-              <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider font-['Cinzel']">
+              <h4 className="text-xs font-extrabold text-[#053B2F] uppercase tracking-wider">
                 {sec.name}
               </h4>
               {isAdmin && (
-                <button onClick={openSecEdit} className="p-1.5 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-700" title="Edit sekretariat">
+                <button onClick={openSecEdit} className="p-1.5 rounded-full bg-white hover:bg-[#F6EFE0] text-[#053B2F] shadow-xs" title="Edit sekretariat">
                   <Edit3 className="w-3.5 h-3.5" />
                 </button>
               )}
             </div>
-            <div className="space-y-2 text-xs text-slate-500">
+            <div className="space-y-2 text-xs text-[#053B2F]/70">
               <p className="flex items-start gap-2">
-                <MapPin className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
+                <MapPin className="w-4 h-4 text-[#E0A12E] shrink-0 mt-0.5" />
                 <span>{sec.address || '-'}</span>
               </p>
               <p className="flex items-center gap-2">
-                <Phone className="w-4 h-4 text-teal-600 shrink-0" />
+                <Phone className="w-4 h-4 text-[#053B2F] shrink-0" />
                 <span>{sec.phone || '-'}</span>
               </p>
               <p className="flex items-center gap-2">
-                <Mail className="w-4 h-4 text-emerald-600 shrink-0" />
+                <Mail className="w-4 h-4 text-[#053B2F] shrink-0" />
                 <span>{sec.email || '-'}</span>
               </p>
             </div>
@@ -145,11 +139,9 @@ export default function Footer() {
         </div>
 
         {/* Copyright bar */}
-        <div className="mt-8 pt-6 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-2">
-          <p>© 2026 Pagar Nusa Cabang Batam. Hak Cipta Dilindungi Undang-Undang.</p>
-          <p className="flex items-center gap-1">
-            Dirancang dengan kehormatan & semangat kesatria
-          </p>
+        <div className="mt-8 pt-6 border-t border-[#053B2F]/10 flex flex-col sm:flex-row items-center justify-between text-xs text-[#053B2F]/55 gap-2">
+          <p>© 2026 Pagar Nusa Kota Batam.</p>
+          <p>Sistem Manajemen Perguruan &amp; UKT</p>
         </div>
       </div>
       {secForm && (

@@ -21,7 +21,7 @@ function MainContent() {
   const { activeTab, toast, isAdmin, isSuper } = useApp();
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#f6f8f8] text-slate-900 selection:bg-amber-500 selection:text-slate-950">
+    <div className="min-h-screen flex flex-col bg-[#FAF9F6] text-[#053B2F] selection:bg-[#E0A12E] selection:text-[#053B2F]">
 
       {/* Navbar / Compact Mobile App Bar */}
       <Navbar />
@@ -32,16 +32,16 @@ function MainContent() {
       {/* User Login Portal Modal */}
       <LoginPage />
 
-      {/* Toast Notification (cleared above floating mobile dock) */}
+      {/* Toast Notification (sleek floating pill cleared above capsule dock) */}
       {toast && (
-        <div className="fixed bottom-24 lg:bottom-6 right-4 lg:right-6 z-50 no-print">
-          <div className="flex items-center gap-2.5 px-4 py-3 rounded-xl bg-white border border-amber-500/50 text-slate-900 text-xs shadow-2xl">
+        <div className="fixed bottom-24 lg:bottom-6 right-4 lg:right-6 z-50 no-print max-w-[calc(100vw-2rem)]">
+          <div className="flex items-center gap-2.5 px-4 py-2.5 rounded-full bg-[#053B2F] text-[#FAF9F6] text-xs shadow-xl shadow-[#053B2F]/25">
             {toast.type === 'error' ? (
-              <AlertCircle className="w-4 h-4 text-rose-600" />
+              <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
             ) : toast.type === 'info' ? (
-              <Info className="w-4 h-4 text-teal-600" />
+              <Info className="w-4 h-4 text-[#E0A12E] shrink-0" />
             ) : (
-              <CheckCircle className="w-4 h-4 text-emerald-600" />
+              <CheckCircle className="w-4 h-4 text-emerald-400 shrink-0" />
             )}
             <span className="font-semibold">{toast.message}</span>
           </div>

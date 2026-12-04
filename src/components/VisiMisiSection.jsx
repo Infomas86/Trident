@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { ORGANIZATIONAL_HIERARCHY } from '../data/static';
 import { waNumber } from '../lib/phone';
+import heroImg from '../assets/hero.png';
 import {
   Shield,
   Zap,
@@ -10,24 +11,16 @@ import {
   Calendar,
   Sparkles,
   Edit3,
-  CheckCircle,
   Building2,
   Trophy,
-  GraduationCap,
-  ChevronRight,
-  TrendingUp,
   Network,
-  Layers,
   MapPin,
   ArrowRight,
   ShieldCheck,
-  Phone,
   Clock,
   Plus,
   Trash2,
-  ExternalLink,
   MessageCircle,
-  X,
   Save,
 } from 'lucide-react';
 
@@ -49,6 +42,9 @@ export default function VisiMisiSection() {
     handleUpdatePillar,
     handleAddPillar,
     handleDeletePillar,
+    newsList,
+    campaignList,
+    currentUser,
     isStaff,
     isAdmin,
     navigateToTab,
@@ -186,70 +182,184 @@ export default function VisiMisiSection() {
     }
   };
 
+  const latestNews = newsList?.[0] ?? null;
+  const topCampaign = campaignList?.[0] ?? null;
+  const donPct =
+    topCampaign && topCampaign.targetAmount > 0
+      ? Math.min(100, Math.round((topCampaign.collectedAmount / topCampaign.targetAmount) * 100))
+      : 66;
+  const arcLen = 125.6;
+  const arcOffset = arcLen - (arcLen * donPct) / 100;
+
+  const userBelt = currentUser?.belt || 'Sabuk Hijau • Strip Kuning';
+  const [beltTitle, beltStrip] = userBelt.includes('•')
+    ? userBelt.split('•').map((s) => s.trim())
+    : userBelt.includes('Strip')
+    ? ['Sabuk Hijau', `Strip ${userBelt.split('Strip')[1]?.trim() || 'Putih'}`]
+    : [userBelt, 'Kurikulum Pagar Nusa'];
+  const beltLower = userBelt.toLowerCase();
+  const beltStripHex = beltLower.includes('hitam')
+    ? '#18181b'
+    : beltLower.includes('cokelat') || beltLower.includes('coklat')
+    ? '#7B4A2E'
+    : beltLower.includes('biru')
+    ? '#1E5BD8'
+    : beltLower.includes('merah')
+    ? '#D32F2F'
+    : beltLower.includes('putih')
+    ? '#FFFFFF'
+    : '#E0A12E';
+
   return (
-    <div className="space-y-16 py-6">
-      
-      {/* Hero Grandeur Header */}
-      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-b from-teal-50 via-slate-100 to-white border border-teal-200 p-8 sm:p-12 shadow-2xl">
-        <div className="absolute top-0 right-0 w-96 h-96 bg-teal-600/10 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute bottom-0 left-0 w-96 h-96 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
+    <div className="space-y-12 sm:space-y-16 py-4 sm:py-6">
 
-        <div className="relative z-10 max-w-4xl mx-auto text-center space-y-6">
-          <div className="flex items-center justify-center gap-3">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-500 text-xs font-semibold tracking-wider uppercase">
-              <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-              <span>{heroData?.badge || 'Perguruan Pencak Silat Pagar Nusa'}</span>
-            </div>
+      {/* Athletic Editorial Hero + Bento Grid */}
+      <section className="space-y-3.5 sm:space-y-4">
+        {/* Full-bleed Atmospheric Deep-Jade Hero Card */}
+        <div className="relative overflow-hidden rounded-[28px] bg-[#053B2F] text-white p-6 sm:p-10 min-h-[215px] sm:min-h-[270px] flex flex-col justify-between shadow-[0_18px_42px_-14px_rgba(5,59,47,0.38)]">
+          <img
+            src={heroImg}
+            alt="Pagar Nusa Kota Batam"
+            className="absolute inset-0 w-full h-full object-cover opacity-35 mix-blend-luminosity scale-105"
+          />
+          <div className="absolute inset-0 bg-gradient-to-tr from-[#053B2F] via-[#053B2F]/80 to-[#0B5A49]/45" />
 
+          <div className="relative z-10 flex items-center justify-between gap-2">
+            <span className="inline-flex items-center px-3 py-1 rounded-full bg-white/12 backdrop-blur-md text-[#EDF5F2] text-xs font-semibold">
+              {heroData?.badge || 'Pagar Nusa Kota Batam'}
+            </span>
             {isAdmin && (
               <button
                 onClick={() => {
                   setHeroForm({ ...heroData });
                   setIsEditingHero(true);
                 }}
-                className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-500 text-[11px] font-bold transition-all"
-                title="Edit Teks Slogan Hero (Administrator)"
+                className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#E0A12E] hover:bg-[#D19022] text-[#053B2F] text-xs font-extrabold transition-colors"
               >
                 <Edit3 className="w-3 h-3" />
-                <span>Edit Slogan (Admin)</span>
+                <span>Edit Hero</span>
               </button>
             )}
           </div>
 
-          <h1 className="text-4xl sm:text-5xl md:text-6xl font-extrabold text-slate-900 tracking-tight font-['Cinzel'] leading-tight">
-            {heroData?.titleMain || 'PENCAK SILAT NAHDLATUL ULAMA'}{' '}
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 via-green-500 to-green-600">
-              {heroData?.titleHighlight || 'PAGAR NUSA'}
-            </span>
-          </h1>
-
-          <p className="text-base sm:text-lg text-slate-700 max-w-2xl mx-auto leading-relaxed">
-            {heroData?.subtitle || 'Organisasi pencak silat di bawah naungan Nahdlatul Ulama, Cabang Kota Batam.'}
-          </p>
-
-          <div className="flex flex-wrap items-center justify-center gap-4 pt-4">
-
-            <button
-              onClick={() => navigateToTab('berita')}
-              className="px-6 py-3 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-800 border border-slate-200 font-semibold text-sm flex items-center gap-2 transition-all"
-            >
-              <span>Warta Perguruan Terkini</span>
-              <ChevronRight className="w-4 h-4 text-slate-500" />
-            </button>
+          <div className="relative z-10 space-y-3 max-w-xl mt-6">
+            <h1 className="text-2xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-[1.12]">
+              {heroData?.titleHighlight || 'UKT Serentak 2026'}
+            </h1>
+            <p className="text-xs sm:text-sm text-[#EDF5F2]/85 leading-relaxed line-clamp-2 sm:line-clamp-none">
+              {heroData?.subtitle || 'Evaluasi kenaikan tingkat resmi Pagar Nusa Cabang Kota Batam berbasis rubrik terpadu.'}
+            </p>
+            <div className="flex flex-wrap items-center gap-2.5 pt-1">
+              <button
+                onClick={() => navigateToTab('ukt')}
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#E0A12E] hover:bg-[#D19022] text-[#053B2F] font-extrabold text-xs sm:text-sm shadow-md transition active:scale-95"
+              >
+                <span>Buka Penilaian</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+              <button
+                onClick={() => navigateToTab('berita')}
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-white/12 hover:bg-white/20 backdrop-blur-md text-white font-bold text-xs sm:text-sm transition"
+              >
+                <span>Kabar Batam</span>
+              </button>
+            </div>
           </div>
+        </div>
+
+        {/* Asymmetrical Bento Grid */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+          {/* Tall Left Belt Card */}
+          <button
+            type="button"
+            onClick={() => navigateToTab('ukt')}
+            className="row-span-2 lg:col-span-2 rounded-[26px] bg-[#EDF5F2] hover:bg-[#e3f0eb] p-5 text-left flex flex-col justify-between transition active:scale-[0.99] overflow-hidden"
+          >
+            <div>
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#053B2F]/55">
+                Tingkat Sabuk
+              </span>
+              <h3 className="text-base sm:text-lg font-extrabold text-[#053B2F] leading-snug mt-0.5">
+                {beltTitle}
+              </h3>
+              <p className="text-xs sm:text-sm font-bold text-[#053B2F]/80">{beltStrip}</p>
+            </div>
+
+            <svg viewBox="0 0 220 96" className="w-full max-w-[190px] sm:max-w-[220px] mx-auto mt-3" aria-hidden="true">
+              <path d="M55 64 L28 92 L58 92 L80 68 Z" fill="#1B6A49" />
+              <path d="M165 64 L192 92 L162 92 L140 68 Z" fill="#145338" />
+              <polygon points="155,77 163,87 181,87 173,77" fill={beltStripHex} />
+              <rect x="20" y="24" width="180" height="36" rx="18" fill="#166041" />
+              <rect x="20" y="38" width="180" height="8" fill="#0A3A27" opacity="0.3" />
+              <rect x="88" y="18" width="44" height="48" rx="14" fill="#1B6A49" stroke="#0C3D28" strokeWidth="2" />
+              <line x1="94" y1="31" x2="126" y2="31" stroke="#0C3D28" strokeWidth="2" opacity="0.4" />
+              <line x1="94" y1="53" x2="126" y2="53" stroke="#0C3D28" strokeWidth="2" opacity="0.4" />
+            </svg>
+          </button>
+
+          {/* Right Top News Card */}
+          <button
+            type="button"
+            onClick={() => navigateToTab('berita')}
+            className="lg:col-span-2 rounded-[24px] overflow-hidden relative min-h-[126px] sm:min-h-[140px] bg-[#053B2F] text-white p-4 text-left flex flex-col justify-end group transition active:scale-[0.99]"
+          >
+            <img
+              src={latestNews?.image || heroImg}
+              alt={latestNews?.title || 'Berita Terbaru'}
+              className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 opacity-75"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#053B2F] via-[#053B2F]/45 to-transparent" />
+            <div className="relative z-10">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#E0A12E]">Berita Terbaru</span>
+              <p className="text-xs sm:text-sm font-extrabold leading-snug line-clamp-2 mt-0.5">
+                {latestNews?.title || 'Warta & Pengumuman Pagar Nusa Kota Batam'}
+              </p>
+            </div>
+          </button>
+
+          {/* Right Bottom Donation Arc Gauge Card */}
+          <button
+            type="button"
+            onClick={() => navigateToTab('donasi')}
+            className="lg:col-span-2 rounded-[24px] bg-[#F6EFE0] hover:bg-[#f0e6d0] p-4 flex flex-col items-center justify-between text-center transition active:scale-[0.99]"
+          >
+            <span className="text-xs sm:text-sm font-extrabold text-[#053B2F]">Donasi Sarana</span>
+            <div className="relative w-28 h-16 mt-1 flex items-end justify-center">
+              <svg viewBox="0 0 100 56" className="w-full h-full overflow-visible" aria-hidden="true">
+                <path
+                  d="M 10 50 A 40 40 0 0 1 90 50"
+                  fill="none"
+                  stroke="rgba(5, 59, 47, 0.12)"
+                  strokeWidth="9"
+                  strokeLinecap="round"
+                />
+                <path
+                  d="M 10 50 A 40 40 0 0 1 90 50"
+                  fill="none"
+                  stroke="#E0A12E"
+                  strokeWidth="9"
+                  strokeLinecap="round"
+                  strokeDasharray={arcLen}
+                  strokeDashoffset={arcOffset}
+                />
+              </svg>
+              <span className="absolute bottom-0 text-sm sm:text-base font-black text-[#053B2F] tabular-nums">
+                {topCampaign ? `${donPct}%` : 'Bantu'}
+              </span>
+            </div>
+          </button>
         </div>
       </section>
 
-      {/* Real-time Statistics Counter */}
+      {/* Real-time Statistics Counter (Borderless Tonal Bento) */}
       <section className="space-y-4">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-2">
           <div>
-            <h2 className="text-xl sm:text-2xl font-bold text-slate-900 font-['Cinzel'] flex items-center gap-2.5">
-              <TrendingUp className="w-5 h-5 text-amber-500" />
-              Statistik Real-Time Perguruan
+            <h2 className="text-lg sm:text-2xl font-extrabold text-[#053B2F] tracking-tight">
+              Statistik Perguruan
             </h2>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Data akumulasi anggota, prestasi, dan jangkauan perguruan di Kota Batam
+            <p className="text-xs text-[#053B2F]/60 mt-0.5">
+              Akumulasi anggota, medali prestasi, dan tempat latihan Kota Batam
             </p>
           </div>
 
@@ -259,112 +369,106 @@ export default function VisiMisiSection() {
                 setStatsForm({ ...stats });
                 setIsEditingStats(true);
               }}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-teal-50 hover:bg-teal-100 border border-teal-500/40 text-teal-700 text-xs font-semibold transition-colors"
+              className="flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#EDF5F2] hover:bg-[#dcebe6] text-[#053B2F] text-xs font-bold transition-colors shrink-0"
             >
               <Edit3 className="w-3.5 h-3.5" />
-              <span>Edit Statistik ({isAdmin ? 'Admin' : 'Penguji'})</span>
+              <span>Edit</span>
             </button>
           )}
         </div>
 
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <div className="trident-card rounded-2xl p-5 border border-teal-200 shadow-lg relative overflow-hidden group">
-            <div className="w-10 h-10 rounded-xl bg-teal-600/20 text-teal-600 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
-              <Users className="w-5 h-5" />
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3.5">
+          <div className="rounded-[24px] p-5 bg-[#EDF5F2]">
+            <div className="w-9 h-9 rounded-full bg-white text-[#053B2F] flex items-center justify-center mb-3 shadow-xs">
+              <Users className="w-4 h-4" />
             </div>
-            <div className="text-3xl font-extrabold text-slate-900 font-['Cinzel'] tracking-tight">
+            <div className="text-2xl sm:text-3xl font-black text-[#053B2F] tabular-nums tracking-tight">
               {stats.activeMembers.toLocaleString('id-ID')}+
             </div>
-            <div className="text-xs font-medium text-slate-500 mt-1">
-              Anggota & Pesilat Aktif
+            <div className="text-xs font-semibold text-[#053B2F]/65 mt-1">
+              Pesilat Aktif
             </div>
           </div>
 
-          <div className="trident-card rounded-2xl p-5 border border-amber-900/40 shadow-lg relative overflow-hidden group">
-            <div className="w-10 h-10 rounded-xl bg-amber-500/20 text-amber-500 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
-              <Trophy className="w-5 h-5" />
+          <div className="rounded-[24px] p-5 bg-[#F6EFE0]">
+            <div className="w-9 h-9 rounded-full bg-white text-[#C28317] flex items-center justify-center mb-3 shadow-xs">
+              <Trophy className="w-4 h-4" />
             </div>
-            <div className="text-3xl font-extrabold text-amber-500 font-['Cinzel'] tracking-tight">
+            <div className="text-2xl sm:text-3xl font-black text-[#053B2F] tabular-nums tracking-tight">
               {stats.medalsCount.toLocaleString('id-ID')}
             </div>
-            <div className="text-xs font-medium text-slate-500 mt-1">
-              Medali Kejuaraan Resmi
+            <div className="text-xs font-semibold text-[#053B2F]/65 mt-1">
+              Medali Resmi
             </div>
           </div>
 
-          <div className="trident-card rounded-2xl p-5 border border-teal-200 shadow-lg relative overflow-hidden group">
-            <div className="w-10 h-10 rounded-xl bg-teal-600/20 text-teal-600 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
-              <Building2 className="w-5 h-5" />
+          <div className="rounded-[24px] p-5 bg-[#EDF5F2]">
+            <div className="w-9 h-9 rounded-full bg-white text-[#053B2F] flex items-center justify-center mb-3 shadow-xs">
+              <Building2 className="w-4 h-4" />
             </div>
-            <div className="text-3xl font-extrabold text-slate-900 font-['Cinzel'] tracking-tight">
-              {stats.padepokanBranches} Cabang
+            <div className="text-2xl sm:text-3xl font-black text-[#053B2F] tabular-nums tracking-tight">
+              {stats.padepokanBranches}
             </div>
-            <div className="text-xs font-medium text-slate-500 mt-1">
-              Dojo & Perguruan Daerah
+            <div className="text-xs font-semibold text-[#053B2F]/65 mt-1">
+              Cabang &amp; PAC
             </div>
           </div>
 
-          <div className="trident-card rounded-2xl p-5 border border-emerald-900/40 shadow-lg relative overflow-hidden group">
-            <div className="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-600 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
-              <MapPin className="w-5 h-5" />
+          <div className="rounded-[24px] p-5 bg-[#F6EFE0]">
+            <div className="w-9 h-9 rounded-full bg-white text-[#053B2F] flex items-center justify-center mb-3 shadow-xs">
+              <MapPin className="w-4 h-4" />
             </div>
-            <div className="text-3xl font-extrabold text-emerald-600 font-['Cinzel'] tracking-tight">
+            <div className="text-2xl sm:text-3xl font-black text-[#053B2F] tabular-nums tracking-tight">
               {trainingGrounds.length}
             </div>
-            <div className="text-xs font-medium text-slate-500 mt-1">
-              Tempat Latihan Aktif
+            <div className="text-xs font-semibold text-[#053B2F]/65 mt-1">
+              Tempat Latihan
             </div>
           </div>
-
         </div>
       </section>
 
-      {/* 4 Pilar Visi & Misi (Dengan Kontrol CMS Admin) */}
-      <section className="space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+      {/* 4 Pilar Visi & Misi (Borderless Tonal Grid) */}
+      <section className="space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
           <div>
-            <div className="inline-flex items-center gap-1.5 text-amber-500 text-xs font-bold uppercase tracking-widest mb-1">
-              <Shield className="w-3.5 h-3.5" />
-              <span>Fondasi Nilai Luhur</span>
-            </div>
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 font-['Cinzel']">
-              Pilar Visi & Misi Perguruan
+            <span className="text-xs font-bold uppercase tracking-wider text-[#C28317]">Fondasi Nilai Luhur</span>
+            <h2 className="text-xl sm:text-2xl font-extrabold text-[#053B2F] tracking-tight mt-0.5">
+              Pilar Visi &amp; Misi
             </h2>
-            <p className="text-xs sm:text-sm text-slate-500">
-              Nilai dasar etika kesatria yang dipegang teguh oleh setiap murid, pendekar, dan dewan penguji perguruan.
-            </p>
           </div>
 
           {isAdmin && (
             <button
               onClick={() => setIsAddPillarOpen(true)}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 text-xs font-bold shadow-md transition-all shrink-0"
+              className="self-start sm:self-auto flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#E0A12E] hover:bg-[#D19022] text-[#053B2F] text-xs font-extrabold shadow-xs transition-all shrink-0"
             >
               <Plus className="w-4 h-4" />
-              <span>Tambah Pilar Baru (Admin)</span>
+              <span>Tambah Pilar</span>
             </button>
           )}
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
-          {pillars.map((pillar) => {
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          {pillars.map((pillar, idx) => {
             const Icon = getPillarIcon(pillar.icon);
+            const surface = idx % 2 === 0 ? 'bg-[#EDF5F2]' : 'bg-[#F6EFE0]';
             return (
               <div
                 key={pillar.id}
-                className="trident-card rounded-2xl p-6 border border-slate-200 hover:border-teal-300 transition-all duration-300 relative group flex flex-col justify-between"
+                className={`rounded-[24px] p-5 ${surface} transition-all duration-200 flex flex-col justify-between`}
               >
                 <div>
                   <div className="flex items-center justify-between mb-4">
-                    <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-teal-700 to-teal-950 text-amber-500 flex items-center justify-center shadow-md group-hover:scale-105 transition-transform">
-                      <Icon className="w-6 h-6" />
+                    <div className="w-11 h-11 rounded-2xl bg-[#053B2F] text-[#E0A12E] flex items-center justify-center shadow-xs">
+                      <Icon className="w-5 h-5" />
                     </div>
 
                     {isAdmin && (
                       <div className="flex items-center gap-1">
                         <button
                           onClick={() => setEditingPillar({ ...pillar })}
-                          className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 hover:text-amber-500 transition-colors"
+                          className="p-1.5 rounded-full bg-white/80 hover:bg-white text-[#053B2F] transition-colors"
                           title="Edit Pilar Ini"
                         >
                           <Edit3 className="w-3.5 h-3.5" />
@@ -372,7 +476,7 @@ export default function VisiMisiSection() {
                         {pillars.length > 1 && (
                           <button
                             onClick={() => confirm(`Hapus pilar "${pillar.title}"?`) && handleDeletePillar(pillar.id)}
-                            className="p-1.5 rounded-lg bg-slate-100 hover:bg-rose-50 text-slate-500 hover:text-rose-600 transition-colors"
+                            className="p-1.5 rounded-full bg-white/80 hover:bg-rose-50 text-rose-600 transition-colors"
                             title="Hapus Pilar"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -382,17 +486,17 @@ export default function VisiMisiSection() {
                     )}
                   </div>
 
-                  <h3 className="text-base font-bold text-slate-900 group-hover:text-amber-500 transition-colors">
+                  <h3 className="text-base font-extrabold text-[#053B2F] leading-snug">
                     {pillar.title}
                   </h3>
-                  <p className="text-xs text-slate-500 mt-2.5 leading-relaxed">
+                  <p className="text-xs text-[#053B2F]/75 mt-2 leading-relaxed">
                     {pillar.desc}
                   </p>
                 </div>
 
-                <div className="mt-5 pt-3 border-t border-slate-200/80 flex items-center justify-between text-[11px] text-slate-500">
-                  <span>Pilar #{pillars.indexOf(pillar) + 1}</span>
-                  <span className="text-teal-600 font-semibold group-hover:translate-x-1 transition-transform">Doktrin Perguruan</span>
+                <div className="mt-4 pt-3 border-t border-[#053B2F]/10 flex items-center justify-between text-[11px] text-[#053B2F]/60 font-semibold">
+                  <span>Pilar #{idx + 1}</span>
+                  <span>Pagar Nusa</span>
                 </div>
               </div>
             );
@@ -400,119 +504,100 @@ export default function VisiMisiSection() {
         </div>
       </section>
 
-      {/* ========================================================================= */}
-      {/* BAGAN STRUKTURAL ORGANISASI RESMI PERGURUAN (6 TINGKATAN)                */}
-      {/* PP ➔ PW ➔ PC ➔ PAC ➔ PR ➔ PAR (Tempat Latihan)                         */}
-      {/* ========================================================================= */}
-      <section className="space-y-8">
-        <div className="text-center max-w-3xl mx-auto space-y-2">
-          <div className="inline-flex items-center gap-1.5 text-amber-500 text-xs font-bold uppercase tracking-widest">
+      {/* BAGAN STRUKTURAL ORGANISASI (6 TINGKATAN) */}
+      <section className="space-y-5">
+        <div className="space-y-1">
+          <div className="inline-flex items-center gap-1.5 text-[#C28317] text-xs font-bold uppercase tracking-wider">
             <Network className="w-3.5 h-3.5" />
-            <span>Tata Kelola Organisasi Terpadu</span>
+            <span>Hierarki Organisasi</span>
           </div>
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 font-['Cinzel']">
-            Bagan Struktur Organisasi Perguruan
+          <h2 className="text-xl sm:text-2xl font-extrabold text-[#053B2F] tracking-tight">
+            Struktur Pusat hingga Tempat Latihan
           </h2>
-          <p className="text-xs sm:text-sm text-slate-500">
-            Garis koordinasi dan hierarki komando dari Pimpinan Pusat hingga Tempat Latihan akar rumput (Pimpinan Anak Ranting).
-          </p>
         </div>
 
-        {/* 6-Level Interactive Visual Hierarchy Flow */}
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+        {/* Horizontal scrollable pill strip on mobile, 6-col on lg */}
+        <div className="flex lg:grid lg:grid-cols-6 gap-2.5 overflow-x-auto no-scrollbar pb-1">
           {ORGANIZATIONAL_HIERARCHY.map((tier) => {
             const isSelected = activeTierLevel === tier.level;
             return (
               <button
                 key={tier.level}
                 onClick={() => setActiveTierLevel(tier.level)}
-                className={`text-left p-4 rounded-2xl border transition-all duration-300 flex flex-col justify-between relative group ${
+                className={`shrink-0 w-36 lg:w-auto text-left p-4 rounded-[22px] transition-all flex flex-col justify-between ${
                   isSelected
-                    ? 'bg-gradient-to-b from-teal-900/60 to-slate-50 border-amber-500 shadow-lg shadow-amber-950/40 ring-1 ring-amber-500/50 scale-[1.02]'
-                    : 'bg-slate-50/80 border-slate-200 hover:border-slate-200 hover:bg-slate-50'
+                    ? 'bg-[#053B2F] text-[#FAF9F6] shadow-md'
+                    : 'bg-[#EDF5F2] text-[#053B2F] hover:bg-[#e3f0eb]'
                 }`}
               >
                 <div>
                   <div className="flex items-center justify-between mb-2">
-                    <span className="w-6 h-6 rounded-lg bg-white border border-slate-200 text-amber-500 text-xs font-black flex items-center justify-center font-mono">
+                    <span className={`w-6 h-6 rounded-full text-xs font-black flex items-center justify-center ${
+                      isSelected ? 'bg-[#E0A12E] text-[#053B2F]' : 'bg-white text-[#053B2F]'
+                    }`}>
                       {tier.level}
                     </span>
-                    <span className={`text-[9px] font-bold px-2 py-0.5 rounded-full ${
-                      isSelected ? 'bg-amber-500/20 text-amber-500 border border-amber-500/40' : 'bg-slate-100 text-slate-500'
+                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                      isSelected ? 'bg-white/15 text-[#E0A12E]' : 'bg-white/80 text-[#053B2F]/70'
                     }`}>
                       {tier.short}
                     </span>
                   </div>
-
-                  <h4 className="text-xs font-extrabold text-slate-900 leading-tight font-['Cinzel'] mb-1">
-                    {tier.tier}
-                  </h4>
-                  <p className="text-[10px] text-amber-500/90 font-medium">
+                  <h4 className="text-xs font-extrabold leading-tight">{tier.tier}</h4>
+                  <p className={`text-[11px] mt-0.5 ${isSelected ? 'text-[#EDF5F2]/80' : 'text-[#053B2F]/60'}`}>
                     {tier.scope}
                   </p>
-                </div>
-
-                <div className="mt-3 pt-2 border-t border-slate-200 text-[9px] text-slate-500 flex items-center justify-between">
-                  <span>{tier.badge}</span>
-                  <ChevronRight className={`w-3 h-3 transition-transform ${isSelected ? 'text-amber-500 rotate-90' : 'text-slate-500'}`} />
                 </div>
               </button>
             );
           })}
         </div>
 
-        {/* Active Tier Highlight Detail Card */}
         {(() => {
           const currentTier = ORGANIZATIONAL_HIERARCHY.find((t) => t.level === activeTierLevel) || ORGANIZATIONAL_HIERARCHY[0];
           return (
-            <div className="trident-card rounded-2xl p-6 sm:p-8 border border-amber-500/30 bg-gradient-to-r from-slate-50 via-teal-50 to-slate-50 shadow-2xl relative overflow-hidden">
-              <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-                <div className="space-y-3 max-w-2xl">
-                  <div className="flex items-center gap-2.5">
-                    <span className="px-3 py-1 rounded-lg bg-amber-500 text-slate-950 text-xs font-black font-mono">
+            <div className="trident-card rounded-[26px] p-5 sm:p-7">
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-5">
+                <div className="space-y-2.5 max-w-2xl">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="px-3 py-1 rounded-full bg-[#053B2F] text-[#E0A12E] text-xs font-extrabold">
                       Level {currentTier.level}
                     </span>
-                    <h3 className="text-xl sm:text-2xl font-bold text-slate-900 font-['Cinzel']">
+                    <h3 className="text-lg sm:text-xl font-extrabold text-[#053B2F]">
                       {currentTier.tier}
                     </h3>
-                    <span className="text-xs text-teal-700 font-semibold px-2.5 py-0.5 rounded-full bg-teal-50 border border-teal-200">
+                    <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-[#EDF5F2] text-[#053B2F]">
                       {currentTier.scope}
                     </span>
                   </div>
 
-                  <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">
+                  <p className="text-xs sm:text-sm text-[#053B2F]/75 leading-relaxed">
                     {currentTier.desc}
                   </p>
 
-                  <div className="flex items-center gap-2 pt-1 text-xs">
-                    <span className="text-slate-500">Contoh Satuan Administrasi:</span>
-                    <strong className="text-amber-500 font-mono bg-white px-2.5 py-1 rounded-lg border border-slate-200">
+                  <div className="flex flex-wrap items-center gap-2 text-xs">
+                    <span className="text-[#053B2F]/60">Satuan Administrasi:</span>
+                    <strong className="text-[#053B2F] font-mono bg-[#F6EFE0] px-3 py-1 rounded-full">
                       {currentTier.example}
                     </strong>
                   </div>
                 </div>
 
-                {/* Flow Breadcrumb */}
-                <div className="shrink-0 bg-white/80 p-4 rounded-xl border border-slate-200 text-xs space-y-2">
-                  <span className="text-[10px] text-slate-500 uppercase tracking-wider block font-semibold">
-                    Alur Struktural Perguruan:
+                <div className="shrink-0 bg-[#EDF5F2] p-4 rounded-2xl text-xs space-y-1.5">
+                  <span className="text-[11px] text-[#053B2F]/60 font-bold uppercase tracking-wider block">
+                    Alur Koordinasi
                   </span>
-                  <div className="flex flex-wrap items-center gap-1.5 font-bold font-mono text-[11px]">
-                    <span className={currentTier.level === 1 ? 'text-amber-500 underline font-extrabold' : 'text-slate-500'}>PP</span>
-                    <span className="text-slate-500">➔</span>
-                    <span className={currentTier.level === 2 ? 'text-amber-500 underline font-extrabold' : 'text-slate-500'}>PW</span>
-                    <span className="text-slate-500">➔</span>
-                    <span className={currentTier.level === 3 ? 'text-amber-500 underline font-extrabold' : 'text-slate-500'}>PC</span>
-                    <span className="text-slate-500">➔</span>
-                    <span className={currentTier.level === 4 ? 'text-amber-500 underline font-extrabold' : 'text-slate-500'}>PAC</span>
-                    <span className="text-slate-500">➔</span>
-                    <span className={currentTier.level === 5 ? 'text-amber-500 underline font-extrabold' : 'text-slate-500'}>PR</span>
-                    <span className="text-slate-500">➔</span>
-                    <span className={currentTier.level === 6 ? 'text-amber-500 underline font-extrabold' : 'text-slate-500'}>PAR</span>
+                  <div className="flex flex-wrap items-center gap-1.5 font-extrabold font-mono text-xs text-[#053B2F]/45">
+                    {['PP', 'PW', 'PC', 'PAC', 'PR', 'PAR'].map((abbr, idx, arr) => (
+                      <React.Fragment key={abbr}>
+                        <span className={currentTier.level === idx + 1 ? 'text-[#053B2F] bg-[#E0A12E] px-2 py-0.5 rounded-full' : ''}>{abbr}</span>
+                        {idx < arr.length - 1 && <span>→</span>}
+                      </React.Fragment>
+                    ))}
                   </div>
-                  <p className="text-[10px] text-emerald-600 pt-1 flex items-center gap-1">
+                  <p className="text-[11px] text-emerald-800 pt-1 flex items-center gap-1 font-semibold">
                     <ShieldCheck className="w-3.5 h-3.5" />
-                    <span>Sistem Terisolasi Per-Ranting (Anti-Bentrok)</span>
+                    <span>Terisolasi Per-PAC (Anti-Bentrok)</span>
                   </p>
                 </div>
               </div>
@@ -521,40 +606,31 @@ export default function VisiMisiSection() {
         })()}
       </section>
 
-      {/* ========================================================================= */}
-      {/* SECTION: INFO TEMPAT LATIHAN (PAR) & KONTAK PELATIH RESMI               */}
-      {/* ========================================================================= */}
-      <section className="space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+      {/* INFO TEMPAT LATIHAN (PAR) & KONTAK PELATIH RESMI */}
+      <section className="space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
           <div>
-            <div className="inline-flex items-center gap-1.5 text-amber-500 text-xs font-bold uppercase tracking-widest mb-1">
-              <MapPin className="w-3.5 h-3.5" />
-              <span>Anak Ranting (PAR) / Rayon</span>
-            </div>
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 font-['Cinzel']">
-              Info Tempat Latihan & Kontak Pelatih Resmi
+            <span className="text-xs font-bold uppercase tracking-wider text-[#C28317]">Anak Ranting (PAR)</span>
+            <h2 className="text-xl sm:text-2xl font-extrabold text-[#053B2F] tracking-tight mt-0.5">
+              Tempat Latihan &amp; Kontak Pelatih
             </h2>
-            <p className="text-xs sm:text-sm text-slate-500">
-              Temukan lokasi latihan terdekat, jadwal mingguan, dan hubungi langsung pelatih pembina ranting via WhatsApp.
-            </p>
           </div>
 
           {isAdmin && (
             <button
               onClick={() => setIsAddGroundOpen(true)}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 text-xs font-bold shadow-md transition-all shrink-0"
+              className="self-start sm:self-auto flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#E0A12E] hover:bg-[#D19022] text-[#053B2F] text-xs font-extrabold shadow-xs transition-all shrink-0"
             >
               <Plus className="w-4 h-4" />
-              <span>Tambah Tempat Latihan (Admin)</span>
+              <span>Tambah Tempat Latihan</span>
             </button>
           )}
         </div>
 
-        {/* Training Grounds Grid */}
         {trainingGrounds.length === 0 && (
-          <p className="text-center text-sm font-semibold text-slate-500 py-10">Belum ada tempat latihan</p>
+          <p className="text-center text-sm font-semibold text-[#053B2F]/60 py-10">Belum ada tempat latihan</p>
         )}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           {trainingGrounds.map((ground) => {
             const cleanPhone = waNumber(ground.trainerPhone);
             const waLink = `https://wa.me/${cleanPhone}?text=Salam%20Persaudaraan%20Pelatih%20${encodeURIComponent(ground.trainerName)},%20saya%20ingin%20menanyakan%20informasi%20pendaftaran%20di%20${encodeURIComponent(ground.name)}.`;
@@ -562,20 +638,18 @@ export default function VisiMisiSection() {
             return (
               <div
                 key={ground.id}
-                className="trident-card rounded-2xl p-6 border border-slate-200 hover:border-amber-500/40 transition-all duration-300 flex flex-col justify-between space-y-5 relative group"
+                className="trident-card rounded-[26px] p-5 sm:p-6 flex flex-col justify-between space-y-4"
               >
-                <div className="space-y-4">
-                  
-                  {/* Top Bar: Name & Badge */}
+                <div className="space-y-3.5">
                   <div className="flex items-start justify-between gap-3">
                     <div>
-                      <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-teal-50 text-teal-700 border border-teal-200 uppercase tracking-wider">
+                      <span className="text-[11px] font-bold px-3 py-1 rounded-full bg-[#EDF5F2] text-[#053B2F]">
                         {ground.badge || 'Tempat Latihan'}
                       </span>
-                      <h3 className="text-lg font-bold text-slate-900 font-['Cinzel'] mt-1.5">
+                      <h3 className="text-lg font-extrabold text-[#053B2F] mt-2">
                         {ground.name}
                       </h3>
-                      <p className="text-xs text-amber-500 font-medium">
+                      <p className="text-xs text-[#C28317] font-bold">
                         {ground.parentPR}
                       </p>
                     </div>
@@ -584,7 +658,7 @@ export default function VisiMisiSection() {
                       <div className="flex items-center gap-1 shrink-0">
                         <button
                           onClick={() => handleOpenGroundEdit(ground)}
-                          className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 hover:text-amber-500 transition-colors"
+                          className="p-2 rounded-full bg-[#EDF5F2] hover:bg-[#dcebe6] text-[#053B2F] transition-colors"
                           title="Edit Tempat Latihan Ini"
                         >
                           <Edit3 className="w-3.5 h-3.5" />
@@ -592,7 +666,7 @@ export default function VisiMisiSection() {
                         {trainingGrounds.length > 1 && (
                           <button
                             onClick={() => confirm(`Hapus ${ground.name}?`) && handleDeleteTrainingGround(ground.id)}
-                            className="p-1.5 rounded-lg bg-slate-100 hover:bg-rose-50 text-slate-500 hover:text-rose-600 transition-colors"
+                            className="p-2 rounded-full bg-rose-50 hover:bg-rose-100 text-rose-600 transition-colors"
                             title="Hapus Tempat Latihan"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -602,68 +676,62 @@ export default function VisiMisiSection() {
                     )}
                   </div>
 
-                  {/* Address & Schedule */}
-                  <div className="space-y-2 text-xs bg-white/80 p-3.5 rounded-xl border border-slate-200/80">
-                    <div className="flex items-start gap-2.5 text-slate-700">
-                      <MapPin className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
+                  <div className="space-y-2 text-xs bg-[#FAF9F6] p-3.5 rounded-2xl">
+                    <div className="flex items-start gap-2.5 text-[#053B2F]/80">
+                      <MapPin className="w-4 h-4 text-[#E0A12E] shrink-0 mt-0.5" />
                       <span>{ground.address}</span>
                     </div>
-
-                    <div className="flex items-start gap-2.5 text-slate-700">
-                      <Clock className="w-4 h-4 text-teal-600 shrink-0 mt-0.5" />
-                      <span className="font-medium text-slate-800">{ground.schedule}</span>
+                    <div className="flex items-start gap-2.5 text-[#053B2F]/80">
+                      <Clock className="w-4 h-4 text-[#053B2F] shrink-0 mt-0.5" />
+                      <span className="font-semibold text-[#053B2F]">{ground.schedule}</span>
                     </div>
                   </div>
 
-                  {/* Facilities tags */}
                   {ground.facilities && ground.facilities.length > 0 && (
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="text-[10px] text-slate-500 font-semibold mr-1">Fasilitas:</span>
                       {ground.facilities.map((fac, idx) => (
                         <span
                           key={idx}
-                          className="text-[10px] px-2 py-0.5 rounded-md bg-slate-50 border border-slate-200 text-slate-700"
+                          className="text-[11px] font-medium px-2.5 py-1 rounded-full bg-[#EDF5F2] text-[#053B2F]"
                         >
-                          ✓ {fac}
+                          {fac}
                         </span>
                       ))}
                     </div>
                   )}
 
-                  {/* Trainer Profile Card */}
-                  <div className="p-3.5 rounded-xl bg-gradient-to-r from-teal-50 via-slate-100 to-white border border-teal-200 flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-3">
+                  {/* Trainer Profile Tonal Pill Card */}
+                  <div className="p-3.5 rounded-2xl bg-[#EDF5F2] flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
                       <img
                         src={ground.trainerPhoto}
                         alt={ground.trainerName}
-                        className="w-12 h-12 rounded-xl object-cover border-2 border-amber-500/50 shadow-md shrink-0"
+                        className="w-11 h-11 rounded-full object-cover shadow-sm shrink-0"
                       />
-                      <div>
-                        <span className="text-[10px] text-slate-500 uppercase tracking-wider block font-semibold">
-                          Pelatih Pembina PAR:
+                      <div className="min-w-0">
+                        <span className="text-[10px] text-[#053B2F]/60 uppercase tracking-wider block font-bold">
+                          Pelatih PAR
                         </span>
-                        <p className="text-xs font-bold text-slate-900">{ground.trainerName}</p>
-                        <p className="text-[10px] text-emerald-600 font-medium">{ground.trainerBelt}</p>
+                        <p className="text-xs font-extrabold text-[#053B2F] truncate">{ground.trainerName}</p>
+                        <p className="text-[11px] text-[#053B2F]/70 font-medium truncate">{ground.trainerBelt}</p>
                       </div>
                     </div>
 
-                    {/* WhatsApp Action Button */}
                     <a
                       href={waLink}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center gap-1.5 shadow-md shadow-emerald-950/20 transition-all hover:scale-105 shrink-0"
+                      className="px-4 py-2 rounded-full bg-[#053B2F] hover:bg-[#074E3E] text-white font-bold text-xs flex items-center gap-1.5 shadow-sm transition-transform active:scale-95 shrink-0"
                     >
-                      <MessageCircle className="w-4 h-4" />
+                      <MessageCircle className="w-3.5 h-3.5 text-[#E0A12E]" />
                       <span>WhatsApp</span>
                     </a>
                   </div>
-
                 </div>
 
-                <div className="pt-3 border-t border-slate-200/80 flex items-center justify-between text-[11px] text-slate-500">
-                  <span>Kontak: <strong className="text-slate-700 font-mono">{ground.trainerPhone}</strong></span>
-                  <span className="text-teal-600 font-semibold">{ground.activeStudents || 40}+ Pesilat Aktif</span>
+                <div className="pt-2 flex items-center justify-between text-xs text-[#053B2F]/60 font-medium">
+                  <span className="font-mono">{ground.trainerPhone}</span>
+                  <span className="font-bold text-[#053B2F]">{ground.activeStudents || 40}+ Pesilat Aktif</span>
                 </div>
               </div>
             );
@@ -672,79 +740,70 @@ export default function VisiMisiSection() {
       </section>
 
       {/* Interactive History Timeline */}
-      <section className="space-y-8">
-        <div className="text-center max-w-2xl mx-auto space-y-2">
-          <div className="inline-flex items-center gap-1.5 text-teal-600 text-xs font-bold uppercase tracking-widest">
-            <Calendar className="w-3.5 h-3.5" />
-            <span>Rekam Jejak Historis</span>
+      <section className="space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+          <div>
+            <span className="text-xs font-bold uppercase tracking-wider text-[#C28317]">Rekam Jejak</span>
+            <h2 className="text-xl sm:text-2xl font-extrabold text-[#053B2F] tracking-tight mt-0.5">
+              Sejarah Perjalanan Perguruan
+            </h2>
           </div>
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 font-['Cinzel']">
-            Sejarah Perjalanan Perguruan
-          </h2>
-          <p className="text-xs sm:text-sm text-slate-500">
-            Dari perguruan sederhana di pelosok desa hingga transformasi digital modern berstandar internasional.
-          </p>
           {isAdmin && (
             <button
               onClick={() => setTimelineForm({ ...EMPTY_TIMELINE })}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 mt-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold transition-colors"
+              className="self-start sm:self-auto inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#E0A12E] hover:bg-[#D19022] text-[#053B2F] text-xs font-extrabold transition-colors"
             >
               <Plus className="w-3.5 h-3.5" />
-              <span>Tambah Sejarah (Admin)</span>
+              <span>Tambah Sejarah</span>
             </button>
           )}
         </div>
         {timeline.length === 0 && (
-          <p className="text-center text-xs text-slate-500">Belum ada sejarah perjalanan.</p>
+          <p className="text-center text-xs text-[#053B2F]/60">Belum ada sejarah perjalanan.</p>
         )}
 
-        <div className="relative border-l-2 border-teal-200 ml-4 md:ml-32 space-y-10 pl-6 md:pl-10">
+        <div className="relative border-l-2 border-[#053B2F]/15 ml-3 md:ml-16 space-y-6 pl-6 md:pl-8">
           {timeline.map((item, idx) => (
             <div key={item.id ?? idx} className="relative group">
-              <div className="absolute -left-[31px] md:-left-[47px] top-1.5 w-6 h-6 rounded-full bg-white border-4 border-amber-400 group-hover:scale-125 transition-transform shadow-lg shadow-amber-500/30" />
+              <div className="absolute -left-[31px] md:-left-[39px] top-4 w-4 h-4 rounded-full bg-[#E0A12E] ring-4 ring-[#FAF9F6]" />
 
-              <div className="trident-card rounded-2xl p-6 border border-slate-200 hover:border-amber-500/40 transition-all duration-300">
+              <div className="trident-card rounded-[24px] p-5 sm:p-6">
                 <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-                  <div className="flex items-center gap-3">
-                    <span className="text-2xl font-black text-amber-500 font-['Cinzel']">
+                  <div className="flex items-center gap-2.5">
+                    <span className="text-xl sm:text-2xl font-black text-[#053B2F] tabular-nums">
                       {item.year}
                     </span>
-                    <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-teal-50 text-teal-700 border border-teal-200">
+                    <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#F6EFE0] text-[#053B2F]">
                       {item.badge}
                     </span>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs text-slate-500">
-                      Fase Perjalanan #{idx + 1}
-                    </span>
-                    {isAdmin && (
-                      <>
-                        <button
-                          onClick={() => setTimelineForm({ ...item })}
-                          className="p-1.5 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-700"
-                          title="Edit sejarah"
-                        >
-                          <Edit3 className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          onClick={() => {
-                            if (window.confirm(`Hapus sejarah "${item.title}"?`)) handleDeleteTimeline(item.id);
-                          }}
-                          className="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600"
-                          title="Hapus sejarah"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </>
-                    )}
-                  </div>
+                  {isAdmin && (
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        onClick={() => setTimelineForm({ ...item })}
+                        className="p-1.5 rounded-full bg-[#EDF5F2] hover:bg-[#dcebe6] text-[#053B2F]"
+                        title="Edit sejarah"
+                      >
+                        <Edit3 className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        onClick={() => {
+                          if (window.confirm(`Hapus sejarah "${item.title}"?`)) handleDeleteTimeline(item.id);
+                        }}
+                        className="p-1.5 rounded-full bg-rose-50 hover:bg-rose-100 text-rose-600"
+                        title="Hapus sejarah"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  )}
                 </div>
 
-                <h3 className="text-lg font-bold text-slate-900 mb-2">
+                <h3 className="text-base sm:text-lg font-extrabold text-[#053B2F] mb-1.5">
                   {item.title}
                 </h3>
 
-                <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">
+                <p className="text-xs sm:text-sm text-[#053B2F]/75 leading-relaxed">
                   {item.desc}
                 </p>
               </div>

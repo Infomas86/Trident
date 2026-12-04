@@ -4,12 +4,10 @@ import { useApp } from '../context/AppContext';
 import {
   Newspaper,
   Search,
-  Filter,
   PlusCircle,
   Calendar,
   User,
   Tag,
-  ArrowRight,
   X,
   Trash2,
 } from 'lucide-react';
@@ -64,48 +62,46 @@ export default function BeritaSection() {
     setIsAddModalOpen(false);
   };
 
+  const leadArticle = filteredNews[0] ?? null;
+  const secondaryArticles = filteredNews.slice(1);
+  const canDeleteArticle = (item) => isSuper || (isStaff && item.authorId === currentUser?.id);
+
   return (
-    <div className="space-y-8 py-6">
-      
+    <div className="space-y-6 py-4 sm:py-6">
+
       {/* Header and Controls */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <div className="inline-flex items-center gap-1.5 text-teal-600 text-xs font-bold uppercase tracking-widest mb-1">
-            <Newspaper className="w-3.5 h-3.5" />
-            <span>Kanal Informasi Resmi</span>
-          </div>
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 font-['Cinzel']">
-            Warta & Berita Perguruan
+          <h2 className="text-2xl sm:text-3xl font-extrabold text-[#053B2F] tracking-tight">
+            Kabar Batam
           </h2>
-          <p className="text-xs sm:text-sm text-slate-500">
-            Pengumuman ujian tingkatan, liputan turnamen, dan jadwal kegiatan Pagar Nusa Kota Batam.
+          <p className="text-xs sm:text-sm text-[#053B2F]/60">
+            Liputan kejuaraan, pengumuman UKT, dan kabar resmi Pagar Nusa Kota Batam.
           </p>
         </div>
 
         {isStaff && (
           <button
             onClick={() => setIsAddModalOpen(true)}
-            className="self-start md:self-auto flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-bold text-xs shadow-lg shadow-amber-950/50 transition-all hover:scale-105"
+            className="flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-[#E0A12E] hover:bg-[#D19022] text-[#053B2F] font-extrabold text-xs shadow-xs transition active:scale-95"
           >
             <PlusCircle className="w-4 h-4" />
-            <span>Publikasikan Warta (Penguji)</span>
+            <span>Tulis Warta</span>
           </button>
         )}
       </div>
 
-      {/* Filter and Search Bar */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-slate-50/60 p-3 rounded-2xl border border-slate-200">
-        
-        {/* Category Pills */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
+      {/* Borderless Category Pills & Search Pill */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
           {categories.map((cat) => (
             <button
               key={cat}
               onClick={() => setSelectedCategory(cat)}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all ${
+              className={`px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap transition-all ${
                 selectedCategory === cat
-                  ? 'bg-teal-600 text-slate-900 shadow-md shadow-teal-950'
-                  : 'text-slate-500 hover:text-slate-900 hover:bg-slate-100'
+                  ? 'bg-[#053B2F] text-[#FAF9F6]'
+                  : 'bg-[#EDF5F2] text-[#053B2F] hover:bg-[#e1eeea]'
               }`}
             >
               {cat}
@@ -113,20 +109,20 @@ export default function BeritaSection() {
           ))}
         </div>
 
-        {/* Search Bar */}
-        <div className="relative min-w-[240px] sm:min-w-[280px]">
-          <Search className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 transform -translate-y-1/2" />
+        <div className="relative sm:min-w-[260px]">
+          <Search className="w-4 h-4 text-[#053B2F]/45 absolute left-4 top-1/2 -translate-y-1/2" />
           <input
             type="text"
-            placeholder="Cari berita atau pengumuman..."
+            placeholder="Cari kabar atau pengumuman..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-9 pr-4 py-2 rounded-xl bg-white border border-slate-200/80 text-xs text-slate-800 placeholder-slate-500 focus:outline-none focus:border-teal-500"
+            className="w-full pl-11 pr-9 py-2.5 rounded-full bg-[#EDF5F2]/85 text-xs text-[#053B2F] placeholder-[#053B2F]/45 focus:bg-white focus:ring-2 focus:ring-[#053B2F]/20 outline-none transition"
           />
           {searchQuery && (
             <button
               onClick={() => setSearchQuery('')}
-              className="absolute right-2.5 top-1/2 transform -translate-y-1/2 text-slate-500 hover:text-slate-900 text-xs"
+              aria-label="Hapus pencarian"
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-[#053B2F]/50 hover:text-[#053B2F]"
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -134,93 +130,118 @@ export default function BeritaSection() {
         </div>
       </div>
 
-      {/* News Grid */}
+      {/* Editorial Feed */}
       {filteredNews.length === 0 ? (
-        <div className="text-center py-16 bg-slate-50/40 rounded-2xl border border-dashed border-slate-200">
-          <Newspaper className="w-12 h-12 text-slate-500 mx-auto mb-3" />
+        <div className="text-center py-16 bg-[#EDF5F2] rounded-[28px]">
+          <Newspaper className="w-10 h-10 text-[#053B2F]/40 mx-auto mb-3" />
           {newsList.length === 0 ? (
-            <p className="text-sm font-semibold text-slate-700">Belum ada berita</p>
+            <p className="text-sm font-bold text-[#053B2F]">Belum ada berita</p>
           ) : (
             <>
-              <p className="text-sm font-semibold text-slate-700">Tidak ada warta yang sesuai pencarian</p>
-              <p className="text-xs text-slate-500 mt-1">Coba gunakan kata kunci lain atau pilih kategori "Semua".</p>
+              <p className="text-sm font-bold text-[#053B2F]">Tidak ada warta yang sesuai pencarian</p>
+              <p className="text-xs text-[#053B2F]/60 mt-1">Coba kata kunci lain atau pilih kategori "Semua".</p>
             </>
           )}
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {filteredNews.map((item) => (
+        <div className="space-y-5">
+          {/* Featured Lead Story Card (Photo-first with soft gradient scrim) */}
+          {leadArticle && (
             <article
-              key={item.id}
-              className="trident-card rounded-2xl overflow-hidden border border-slate-200 hover:border-teal-300 transition-all duration-300 flex flex-col group cursor-pointer"
-              onClick={() => setActiveArticle(item)}
+              onClick={() => setActiveArticle(leadArticle)}
+              className="relative h-64 sm:h-80 rounded-[28px] overflow-hidden bg-[#053B2F] cursor-pointer group shadow-[0_14px_34px_-12px_rgba(5,59,47,0.28)]"
             >
-              {/* Image banner */}
-              <div className="relative h-48 overflow-hidden bg-slate-50">
-                <img
-                  src={item.image}
-                  alt={item.title}
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                />
-                {(isSuper || (isStaff && item.authorId === currentUser?.id)) && (
+              <img
+                src={leadArticle.image}
+                alt={leadArticle.title}
+                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#053B2F] via-[#053B2F]/45 to-transparent" />
+
+              <div className="absolute top-4 left-4 right-4 flex items-center justify-between gap-2">
+                <span className="px-3 py-1 rounded-full bg-[#E0A12E] text-[#053B2F] text-[11px] font-extrabold uppercase tracking-wide">
+                  {leadArticle.category}
+                </span>
+                {canDeleteArticle(leadArticle) && (
                   <button
                     onClick={(e) => {
                       e.stopPropagation();
-                      if (confirm(`Hapus berita "${item.title}"?`)) handleDeleteNews(item.id);
+                      if (confirm(`Hapus berita "${leadArticle.title}"?`)) handleDeleteNews(leadArticle.id);
                     }}
-                    className="absolute top-3 right-3 p-1.5 rounded-lg bg-white/80 hover:bg-rose-50 text-slate-700 hover:text-rose-600 backdrop-blur-md transition-colors"
+                    className="p-2 rounded-full bg-white/90 hover:bg-rose-50 text-rose-600 transition-colors shadow"
                     title="Hapus Berita"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
                 )}
-                <div className="absolute top-3 left-3">
-                  <span className={`text-[10px] font-bold px-2.5 py-1 rounded-md uppercase tracking-wider backdrop-blur-md shadow-md ${
-                    item.category === 'Pengumuman'
-                      ? 'bg-amber-500/90 text-slate-950 font-extrabold'
-                      : item.category === 'Prestasi'
-                      ? 'bg-teal-600/90 text-white'
-                      : 'bg-emerald-600/90 text-white'
-                  }`}>
-                    {item.category}
-                  </span>
-                </div>
               </div>
 
-              {/* Content preview */}
-              <div className="p-5 flex-1 flex flex-col justify-between space-y-4">
-                <div className="space-y-2">
-                  <div className="flex items-center gap-2 text-[11px] text-slate-500">
-                    <Calendar className="w-3.5 h-3.5 text-teal-600" />
-                    <span>{item.date}</span>
-                    <span>•</span>
-                    <User className="w-3.5 h-3.5 text-amber-500" />
-                    <span className="truncate">{item.author}</span>
-                  </div>
-
-                  <h3 className="text-base font-bold text-slate-900 group-hover:text-amber-500 transition-colors line-clamp-2">
-                    {item.title}
-                  </h3>
-
-                  <p className="text-xs text-slate-500 line-clamp-3 leading-relaxed">
-                    {item.summary}
-                  </p>
+              <div className="absolute bottom-0 inset-x-0 p-5 sm:p-7 text-white space-y-1.5">
+                <div className="flex items-center gap-2 text-xs text-[#EDF5F2]/80 font-medium">
+                  <span>{leadArticle.date}</span>
+                  <span>•</span>
+                  <span className="truncate">{leadArticle.author}</span>
                 </div>
-
-                <div className="pt-3 border-t border-slate-200/80 flex items-center justify-between text-xs font-semibold text-teal-600 group-hover:text-amber-500 transition-colors">
-                  <span>Baca Selengkapnya</span>
-                  <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-                </div>
+                <h3 className="text-lg sm:text-2xl font-extrabold leading-snug line-clamp-2">
+                  {leadArticle.title}
+                </h3>
+                <p className="hidden sm:block text-xs text-[#EDF5F2]/85 line-clamp-2 max-w-2xl">
+                  {leadArticle.summary}
+                </p>
               </div>
             </article>
-          ))}
+          )}
+
+          {/* Secondary Editorial Stories */}
+          {secondaryArticles.length > 0 && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+              {secondaryArticles.map((item) => (
+                <article
+                  key={item.id}
+                  onClick={() => setActiveArticle(item)}
+                  className="trident-card rounded-[22px] p-3 flex items-center gap-3.5 cursor-pointer group transition-transform active:scale-[0.99]"
+                >
+                  <img
+                    src={item.image}
+                    alt={item.title}
+                    className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl object-cover shrink-0 bg-[#EDF5F2]"
+                  />
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-bold text-[#C28317]">
+                        {item.category}
+                      </span>
+                      {canDeleteArticle(item) && (
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            if (confirm(`Hapus berita "${item.title}"?`)) handleDeleteNews(item.id);
+                          }}
+                          className="p-1 rounded-full hover:bg-rose-50 text-rose-600 shrink-0"
+                          title="Hapus Berita"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+                    <h3 className="text-sm sm:text-base font-extrabold text-[#053B2F] group-hover:text-[#0B5A49] leading-snug line-clamp-2">
+                      {item.title}
+                    </h3>
+                    <div className="text-[11px] text-[#053B2F]/55 truncate">
+                      {item.date} • {item.author}
+                    </div>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
-      {/* Modal Detail Berita */}
+      {/* Modal Detail Berita (Bottom Sheet on mobile) */}
       {activeArticle && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-white/80 backdrop-blur-md animate-fadeIn">
-          <div className="w-full max-w-2xl bg-slate-50 border border-slate-200 rounded-2xl overflow-hidden shadow-2xl flex flex-col max-h-[90vh]">
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-[#053B2F]/40 backdrop-blur-sm animate-fadeIn">
+          <div className="w-full max-w-2xl bg-[#FAF9F6] rounded-t-[32px] sm:rounded-[28px] overflow-hidden shadow-2xl flex flex-col max-h-[92vh]">
             
             {/* Header bar */}
             <div className="relative h-60 overflow-hidden bg-white">
@@ -297,10 +318,10 @@ export default function BeritaSection() {
         </div>
       )}
 
-      {/* Modal Publish Berita Baru (Examiner only) */}
+      {/* Modal Publish Berita Baru (Bottom Sheet on mobile) */}
       {isAddModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-white/80 backdrop-blur-md animate-fadeIn">
-          <div className="w-full max-w-lg bg-slate-50 border border-slate-200 rounded-2xl p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-[#053B2F]/40 backdrop-blur-sm animate-fadeIn">
+          <div className="w-full max-w-lg bg-[#FAF9F6] rounded-t-[32px] sm:rounded-[28px] p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-2xl max-h-[92vh] overflow-y-auto">
             <div className="flex items-center justify-between mb-4 pb-2 border-b border-slate-200">
               <h3 className="text-lg font-bold text-slate-900 font-['Cinzel'] flex items-center gap-2">
                 <PlusCircle className="w-5 h-5 text-amber-500" />

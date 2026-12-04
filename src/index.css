@@ -2,14 +2,17 @@
 
 @layer base {
   :root {
-    --color-primary: #0f766e;
-    --color-gold: #c99a3b;
+    --color-primary: #053B2F;
+    --color-gold: #E0A12E;
+    --color-ivory: #FAF9F6;
+    --color-mint: #EDF5F2;
+    --color-sand: #F6EFE0;
   }
 
   body {
-    background-color: #f6f8f8;
-    color: #0f172a;
-    font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+    background-color: #FAF9F6;
+    color: #053B2F;
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     margin: 0;
     padding: 0;
     overflow-x: hidden;
@@ -25,20 +28,28 @@
   padding-bottom: env(safe-area-inset-bottom);
 }
 
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
 /* Custom scrollbar */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 ::-webkit-scrollbar-track {
-  background: #eef1f2;
+  background: #EDF5F2;
 }
 ::-webkit-scrollbar-thumb {
-  background: #cbd5d8;
-  border-radius: 4px;
+  background: rgba(5, 59, 47, 0.22);
+  border-radius: 999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #94a3a8;
+  background: rgba(5, 59, 47, 0.4);
 }
 
 /* Print Styles */
@@ -62,28 +73,21 @@
   }
 }
 
-@keyframes pulseGlow {
-  0%, 100% {
-    box-shadow: 0 0 0 1px rgba(15, 118, 110, 0.15);
-  }
-  50% {
-    box-shadow: 0 0 0 1px rgba(201, 154, 59, 0.35);
-  }
-}
-
 .gold-glow {
-  color: #a8791a;
+  color: #E0A12E;
 }
 
 .blue-glow {
-  color: #0f766e;
+  color: #053B2F;
 }
 
+/* Tonal borderless card elevation (Athletic Editorial) */
 .trident-card {
   background: #ffffff;
-  border: 1px solid #e6eaec;
+  border: 1px solid rgba(5, 59, 47, 0.06);
+  box-shadow: 0 8px 28px -10px rgba(5, 59, 47, 0.08);
 }
 
 .trident-card:hover {
-  border-color: rgba(201, 154, 59, 0.5);
+  box-shadow: 0 12px 32px -10px rgba(5, 59, 47, 0.14);
 }

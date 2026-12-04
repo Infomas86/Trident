@@ -1,10 +1,10 @@
 import React from 'react';
-import TridentIcon from './TridentIcon';
+import logoPagarNusa from '../assets/logo-pagarnusa.png';
 import { useApp, ROLES } from '../context/AppContext';
 import { isTabEnabled } from '../config';
 
 import {
-  Shield,
+  Home,
   Newspaper,
   Trophy,
   Calendar,
@@ -15,7 +15,6 @@ import {
   LogOut,
   BadgeCheck,
   Users,
-  Wifi,
   WifiOff,
 } from 'lucide-react';
 
@@ -38,53 +37,50 @@ export default function Navbar() {
   const roleBadge = !currentUser
     ? null
     : isSuper
-    ? { label: 'Super Admin', cls: 'bg-amber-500 text-slate-950 font-black' }
+    ? { label: 'Super Admin', cls: 'bg-[#E0A12E] text-[#053B2F] font-extrabold' }
     : isAdmin
-    ? { label: 'Admin PAC', cls: 'bg-amber-500 text-slate-950 font-black' }
+    ? { label: 'Admin PAC', cls: 'bg-[#E0A12E] text-[#053B2F] font-extrabold' }
     : role === ROLES.EXAMINER
-    ? { label: 'Penguji', cls: 'bg-amber-500/20 text-amber-600 border border-amber-500/30' }
-    : { label: 'Anggota', cls: 'bg-teal-500/20 text-teal-700 border border-teal-500/30' };
+    ? { label: 'Penguji', cls: 'bg-[#EDF5F2] text-[#053B2F] font-bold' }
+    : { label: 'Anggota', cls: 'bg-[#EDF5F2] text-[#053B2F] font-semibold' };
 
   const navItems = [
-    { id: 'visi', label: 'Visi & Sejarah', icon: Shield, locked: false },
-    { id: 'berita', label: 'Berita', icon: Newspaper, locked: false },
+    { id: 'visi', label: 'Beranda', icon: Home, locked: false },
+    { id: 'berita', label: 'Kabar Batam', icon: Newspaper, locked: false },
     { id: 'prestasi', label: 'Prestasi', icon: Trophy, locked: false },
-    { id: 'agenda', label: 'Agenda Kegiatan', icon: Calendar, locked: role === ROLES.PUBLIC },
+    { id: 'agenda', label: 'Agenda', icon: Calendar, locked: role === ROLES.PUBLIC },
     { id: 'donasi', label: 'Donasi', icon: HeartHandshake, locked: role === ROLES.PUBLIC },
-    { id: 'ukt', label: 'Ujian Kenaikan Tingkat', icon: GraduationCap, locked: role === ROLES.PUBLIC },
+    { id: 'ukt', label: 'UKT', icon: GraduationCap, locked: role === ROLES.PUBLIC },
     ...(isSuper ? [{ id: 'verifikasi', label: 'Verifikasi', icon: BadgeCheck, locked: false, badge: pendingDonations.length }] : []),
-    ...(isAdmin ? [{ id: 'akun', label: 'Kelola Akun', icon: Users, locked: false }] : []),
+    ...(isAdmin ? [{ id: 'akun', label: 'Akun', icon: Users, locked: false }] : []),
   ].filter((item) => isTabEnabled(item.id));
 
   return (
-    <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-teal-200/80 safe-top no-print">
+    <header className="sticky top-0 z-40 bg-[#FAF9F6]/90 backdrop-blur-md border-b border-[#053B2F]/6 safe-top no-print">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-14 lg:h-20">
+        <div className="flex items-center justify-between h-14 lg:h-18">
 
-          {/* Logo & Brand (Compact Mobile App Bar on < lg) */}
-          <div
+          {/* Brand */}
+          <button
+            type="button"
             onClick={() => navigateToTab('visi')}
-            className="flex items-center gap-2.5 lg:gap-3 cursor-pointer group min-w-0"
+            className="flex items-center gap-2.5 text-left group min-w-0"
           >
-            <div className="w-9 h-9 lg:w-11 lg:h-11 rounded-xl bg-gradient-to-br from-teal-700 via-teal-900 to-amber-600 p-[2px] shadow-md shadow-teal-950/20 group-hover:scale-105 transition-transform shrink-0">
-              <div className="w-full h-full bg-white rounded-[9px] flex items-center justify-center">
-                <TridentIcon className="w-5 h-5 lg:w-7 lg:h-7 text-amber-500" />
-              </div>
+            <div className="w-9 h-9 lg:w-10 lg:h-10 rounded-full bg-white shadow-[0_4px_14px_rgba(5,59,47,0.12)] p-1 flex items-center justify-center shrink-0 transition-transform group-hover:scale-105">
+              <img src={logoPagarNusa} alt="Pagar Nusa" className="w-full h-full object-contain" />
             </div>
             <div className="min-w-0">
-              <div className="flex items-center gap-1.5">
-                <span className="font-extrabold text-lg lg:text-2xl tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-emerald-500 via-green-600 to-teal-700 font-['Cinzel'] truncate">
-                  PAGAR NUSA
-                </span>
-              </div>
-              <p className="text-[11px] text-slate-500 font-medium tracking-tight leading-none">
+              <span className="block font-extrabold text-lg lg:text-xl tracking-tight text-[#053B2F] leading-none truncate">
+                Pagar Nusa
+              </span>
+              <span className="hidden lg:block text-[11px] text-[#053B2F]/55 font-medium mt-0.5">
                 Kota Batam
-              </p>
+              </span>
             </div>
-          </div>
+          </button>
 
-          {/* Desktop Nav Items */}
-          <nav className="hidden lg:flex items-center gap-1">
+          {/* Desktop Pill Nav */}
+          <nav className="hidden lg:flex items-center gap-1.5">
             {navItems.map((item) => {
               const Icon = item.icon;
               const isActive = activeTab === item.id;
@@ -92,55 +88,50 @@ export default function Navbar() {
                 <button
                   key={item.id}
                   onClick={() => navigateToTab(item.id)}
-                  className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-medium transition-all duration-200 relative ${
+                  className={`flex items-center gap-2 px-4 py-2 rounded-full text-xs font-bold transition-all duration-200 ${
                     isActive
-                      ? 'bg-teal-600/15 text-teal-800 border border-teal-600/30 font-semibold'
-                      : 'text-slate-700 hover:text-slate-900 hover:bg-slate-100/60'
+                      ? 'bg-[#053B2F] text-[#FAF9F6] shadow-sm'
+                      : 'text-[#053B2F]/70 hover:text-[#053B2F] hover:bg-[#EDF5F2]'
                   }`}
                 >
-                  <Icon className={`w-4 h-4 ${isActive ? 'text-amber-600' : 'text-slate-500'}`} />
+                  <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-[#E0A12E]' : 'text-[#053B2F]/55'}`} strokeWidth={2} />
                   <span>{item.label}</span>
                   {item.badge > 0 && (
-                    <span className="min-w-4 h-4 px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center">{item.badge}</span>
-                  )}
-                  {item.locked && (
-                    <span className="flex items-center justify-center w-4 h-4 rounded-full bg-slate-100 text-amber-500/80 border border-amber-500/20 ml-0.5" title="Khusus Anggota & Penguji">
-                      <Lock className="w-2.5 h-2.5" />
+                    <span className="min-w-4 h-4 px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center">
+                      {item.badge}
                     </span>
                   )}
-                  {isActive && (
-                    <span className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-8 h-0.5 bg-gradient-to-r from-transparent via-amber-500 to-transparent rounded-full" />
-                  )}
+                  {item.locked && <Lock className="w-3 h-3 text-[#E0A12E]" />}
                 </button>
               );
             })}
           </nav>
 
           {/* Desktop User Profile & Auth */}
-          <div className="hidden lg:flex items-center gap-3">
+          <div className="hidden lg:flex items-center gap-2.5">
             {currentUser ? (
               <>
-                <div className="flex items-center gap-3 pl-3 pr-3 py-1.5 rounded-xl bg-slate-50/90 border border-slate-200 shadow-inner">
-                  {currentUser.avatar && (
+                <div className="flex items-center gap-2.5 px-3 py-1.5 rounded-full bg-[#EDF5F2]">
+                  {currentUser.avatar ? (
                     <img
                       src={currentUser.avatar}
                       alt={currentUser.name}
-                      className="w-8 h-8 rounded-full object-cover ring-2 ring-amber-500/40"
+                      className="w-7 h-7 rounded-full object-cover"
                     />
-                  )}
-                  <div className="hidden xl:block">
-                    <div className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                      {currentUser.name}
-                      {roleBadge && <span className={`text-[10px] px-1.5 py-0.5 rounded ${roleBadge.cls}`}>{roleBadge.label}</span>}
+                  ) : (
+                    <div className="w-7 h-7 rounded-full bg-[#053B2F] text-[#FAF9F6] font-extrabold text-xs flex items-center justify-center">
+                      {(currentUser.name || 'U')[0].toUpperCase()}
                     </div>
-                    {currentUser.belt && (
-                      <div className="text-[10px] text-slate-500 truncate max-w-[130px]">{currentUser.belt}</div>
-                    )}
+                  )}
+                  <div className="hidden xl:flex items-center gap-2">
+                    <span className="text-xs font-bold text-[#053B2F] truncate max-w-[120px]">{currentUser.name}</span>
+                    {roleBadge && <span className={`text-[10px] px-2 py-0.5 rounded-full ${roleBadge.cls}`}>{roleBadge.label}</span>}
                   </div>
                 </div>
                 <button
                   onClick={signOut}
-                  className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 hover:border-rose-600/60 text-rose-600 font-bold text-xs transition-all"
+                  aria-label="Keluar"
+                  className="flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white hover:bg-rose-50 text-rose-600 shadow-xs text-xs font-bold transition-colors"
                 >
                   <LogOut className="w-3.5 h-3.5" />
                   <span>Keluar</span>
@@ -150,38 +141,44 @@ export default function Navbar() {
               !authLoading && (
                 <button
                   onClick={() => setIsLoginModalOpen(true)}
-                  className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-extrabold text-xs shadow-md transition-all hover:scale-105"
+                  className="flex items-center gap-2 px-4 py-2 rounded-full bg-[#053B2F] hover:bg-[#074E3E] text-[#FAF9F6] font-bold text-xs shadow-sm transition-all"
                 >
-                  <KeyRound className="w-3.5 h-3.5" />
-                  <span>Masuk Akun</span>
+                  <KeyRound className="w-3.5 h-3.5 text-[#E0A12E]" />
+                  <span>Masuk</span>
                 </button>
               )
             )}
           </div>
 
-          {/* Mobile & Tablet Right Status Cluster (Navigation uses Floating Pill Dock) */}
+          {/* Mobile Airy Right Cluster (uncluttered like Athletic Editorial mockup) */}
           <div className="flex lg:hidden items-center gap-2 shrink-0">
-            <span
-              className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-[11px] font-bold border ${
-                isOnline
-                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                  : 'bg-amber-50 text-amber-800 border-amber-200'
-              }`}
-            >
-              {isOnline ? <Wifi className="w-3 h-3" /> : <WifiOff className="w-3 h-3" />}
-              <span>{isOnline ? 'Online' : `Offline${offlineQueue.length ? ` (${offlineQueue.length})` : ''}`}</span>
-            </span>
+            {(!isOnline || offlineQueue.length > 0) && (
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#F6EFE0] text-[#053B2F] text-[11px] font-bold">
+                <WifiOff className="w-3 h-3 text-[#C28317]" />
+                <span>{isOnline ? `${offlineQueue.length} antre` : `Offline${offlineQueue.length ? ` • ${offlineQueue.length}` : ''}`}</span>
+              </span>
+            )}
 
             {currentUser ? (
-              roleBadge && <span className={`text-[10px] px-2 py-1 rounded-lg ${roleBadge.cls}`}>{roleBadge.label}</span>
+              <button
+                type="button"
+                onClick={() => navigateToTab(isAdmin ? 'akun' : 'ukt')}
+                aria-label={currentUser.name}
+                className="w-9 h-9 rounded-full bg-[#053B2F] text-[#FAF9F6] font-extrabold text-xs flex items-center justify-center overflow-hidden shadow-sm ring-2 ring-white"
+              >
+                {currentUser.avatar ? (
+                  <img src={currentUser.avatar} alt={currentUser.name} className="w-full h-full object-cover" />
+                ) : (
+                  (currentUser.name || 'U')[0].toUpperCase()
+                )}
+              </button>
             ) : (
               !authLoading && (
                 <button
                   onClick={() => setIsLoginModalOpen(true)}
-                  className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-amber-500 text-slate-950 font-extrabold text-xs"
+                  className="px-4 py-1.5 rounded-full bg-[#053B2F] text-[#FAF9F6] font-bold text-xs shadow-xs"
                 >
-                  <KeyRound className="w-3.5 h-3.5" />
-                  <span>Masuk</span>
+                  Masuk
                 </button>
               )
             )}
