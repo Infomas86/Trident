@@ -4,7 +4,7 @@ import UktEventsBar from './UktEventsBar';
 import RubrikUkt from './RubrikUkt';
 import SertifikatUkt from './SertifikatUkt';
 import { TEMPLATE, templateFor, parseRubrikCsv, buildRubrikCsv, IMPORT_SAMPLE } from '../lib/rubrik';
-import { GraduationCap, Lock, Upload, Download, UserPlus, X } from 'lucide-react';
+import { GraduationCap, Lock, Upload, Download, UserPlus, X, Wifi, WifiOff, RefreshCw } from 'lucide-react';
 
 const input = 'w-full px-3 py-2 rounded-lg bg-white border border-slate-200 text-slate-900 text-xs focus:border-teal-600 outline-none';
 const EMPTY = { regNumber: '', name: '', branch: '', tingkat: 0 };
@@ -21,6 +21,7 @@ const saveFile = (name, text, type = 'text/csv;charset=utf-8') => {
 export default function UktSection() {
   const {
     role, ROLES, candidatesList, myCandidate, selectedEvent, canManageEvents,
+    isOnline, offlineQueue, syncNow, discardQueued,
     handleSetPredikat, handleImportParticipants, handleDeleteCandidate, setIsLoginModalOpen, showToast,
   } = useApp();
   const canScore = !!selectedEvent; // admin PAC UKT itu, atau penguji yang memasukkan kodenya
@@ -106,6 +107,63 @@ export default function UktSection() {
       </div>
 
       <UktEventsBar />
+
+      {canScore && (!isOnline || offlineQueue.length > 0) && (
+        <div
+          className={`trident-card rounded-2xl p-4 border space-y-2 text-xs ${
+            !isOnline ? 'bg-amber-50 border-amber-300 text-amber-900' : 'bg-teal-50 border-teal-200 text-teal-900'
+          }`}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 font-semibold">
+              {!isOnline ? (
+                <>
+                  <WifiOff className="w-4 h-4 text-amber-600 shrink-0" />
+                  <span>
+                    Mode Offline — {offlineQueue.length} predikat tersimpan di perangkat, otomatis terkirim saat sinyal kembali
+                  </span>
+                </>
+              ) : (
+                <>
+                  <Wifi className="w-4 h-4 text-teal-600 shrink-0" />
+                  <span>{offlineQueue.length} predikat menunggu dikirim</span>
+                </>
+              )}
+            </div>
+            {isOnline && offlineQueue.length > 0 && (
+              <button
+                onClick={syncNow}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-600 text-white text-xs font-bold"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                <span>Kirim Sekarang</span>
+              </button>
+            )}
+          </div>
+          {offlineQueue.some((i) => i.failed) && (
+            <div className="space-y-1.5 pt-2 border-t border-rose-200">
+              {offlineQueue
+                .filter((i) => i.failed)
+                .map((item) => (
+                  <div
+                    key={`${item.candidateId}-${item.materi}`}
+                    className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-lg bg-white border border-rose-200 text-rose-700"
+                  >
+                    <span>
+                      <b>{item.candidateName || 'Peserta'}</b> · Materi {item.materi}: {item.failed}
+                    </span>
+                    <button
+                      onClick={() => discardQueued(item.candidateId, item.materi)}
+                      className="px-2.5 py-1 rounded bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 font-bold"
+                    >
+                      Buang
+                    </button>
+                  </div>
+                ))}
+            </div>
+          )}
+        </div>
+      )}
 
       {canScore && addForm && (
         <form onSubmit={addParticipant} className="trident-card rounded-2xl p-4 border border-slate-200 space-y-3">

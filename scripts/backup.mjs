@@ -1,11 +1,11 @@
-// Backup manual: skema + data database dan semua berkas bukti donasi.
+// Backup manual: skema + data database dan semua berkas storage (donation-proofs & public-images).
 // Jalankan: npm run backup  (membaca .env.local)
 import { spawnSync } from 'node:child_process'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { createClient } from '@supabase/supabase-js'
 
-const BUCKET = 'donation-proofs'
+const BUCKETS = ['donation-proofs', 'public-images']
 const { VITE_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, SUPABASE_DB_URL } = process.env
 
 function gagal(pesan) {
@@ -38,17 +38,17 @@ dump('auth', join(dir, 'auth.sql'), '--data-only --schema auth')
 
 const sb = createClient(VITE_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } })
 
-async function unduh(prefix) {
+async function unduh(bucket, prefix = '') {
   let jumlah = 0
   for (let offset = 0; ; offset += 1000) {
-    const { data, error } = await sb.storage.from(BUCKET).list(prefix, { limit: 1000, offset })
-    if (error) gagal(`daftar bucket ${BUCKET}/${prefix} gagal: ${error.message}`)
+    const { data, error } = await sb.storage.from(bucket).list(prefix, { limit: 1000, offset })
+    if (error) gagal(`daftar bucket ${bucket}/${prefix} gagal: ${error.message}`)
     for (const o of data) {
       const path = prefix ? `${prefix}/${o.name}` : o.name
-      if (!o.id) { jumlah += await unduh(path); continue } // folder tidak punya id
-      const { data: blob, error: e } = await sb.storage.from(BUCKET).download(path)
-      if (e) gagal(`unduh ${path} gagal: ${e.message}`)
-      const out = join(dir, BUCKET, path)
+      if (!o.id) { jumlah += await unduh(bucket, path); continue } // folder tidak punya id
+      const { data: blob, error: e } = await sb.storage.from(bucket).download(path)
+      if (e) gagal(`unduh ${bucket}/${path} gagal: ${e.message}`)
+      const out = join(dir, bucket, path)
       mkdirSync(dirname(out), { recursive: true })
       writeFileSync(out, Buffer.from(await blob.arrayBuffer()))
       jumlah++
@@ -58,7 +58,11 @@ async function unduh(prefix) {
   return jumlah
 }
 
-console.log(`Unduh bukti donasi ...`)
-mkdirSync(join(dir, BUCKET), { recursive: true })
-const n = await unduh('')
-console.log(`Selesai: ${dir} (${n} berkas bukti).`)
+const counts = []
+for (const bucket of BUCKETS) {
+  console.log(`Unduh bucket ${bucket} ...`)
+  mkdirSync(join(dir, bucket), { recursive: true })
+  const n = await unduh(bucket)
+  counts.push(`${bucket}: ${n}`)
+}
+console.log(`Selesai: ${dir} (${counts.join(', ')} berkas).`)

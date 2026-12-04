@@ -4,7 +4,8 @@ import * as api from '../lib/api';
 import { memoGet, memoLoad } from '../lib/memo';
 
 const input = 'w-full px-3 py-2 rounded-lg bg-white border border-slate-200 text-slate-900 text-xs focus:border-amber-500 outline-none';
-const gen = () => Array.from({ length: 8 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 32)]).join('');
+const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const gen = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => ALPHABET[b % ALPHABET.length]).join('');
 
 // Admin membuat & membagikan kode pendaftaran; hanya pemegang kode yang bisa daftar mandiri.
 export default function RegCodesSection() {

@@ -84,7 +84,7 @@ export default function Navbar() {
                   <Icon className={`w-4 h-4 ${isActive ? 'text-amber-500' : 'text-slate-500'}`} />
                   <span>{item.label}</span>
                   {item.badge > 0 && (
-                    <span className="min-w-4 h-4 px-1 rounded-full bg-rose-500 text-slate-900 text-[10px] font-bold flex items-center justify-center">{item.badge}</span>
+                    <span className="min-w-4 h-4 px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center">{item.badge}</span>
                   )}
                   {item.locked && (
                     <span className="flex items-center justify-center w-4 h-4 rounded-full bg-slate-100 text-amber-500/80 border border-amber-500/20 ml-0.5" title="Khusus Anggota & Penguji">
@@ -100,7 +100,7 @@ export default function Navbar() {
           </nav>
 
           {/* User Profile & Auth */}
-          <div className="hidden md:flex items-center gap-3">
+          <div className="hidden lg:flex items-center gap-3">
             {currentUser ? (
               <>
                 <div className="flex items-center gap-3 pl-3 pr-3 py-1.5 rounded-xl bg-slate-50/90 border border-slate-200 shadow-inner">
@@ -143,7 +143,7 @@ export default function Navbar() {
           </div>
 
           {/* Mobile menu button */}
-          <div className="flex md:hidden items-center gap-2">
+          <div className="flex lg:hidden items-center gap-2">
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               className="p-2 rounded-lg bg-slate-50 text-slate-700 hover:text-slate-900"
@@ -212,7 +212,7 @@ export default function Navbar() {
                     <Icon className="w-4 h-4 text-slate-500" />
                     <span>{item.label}</span>
                     {item.badge > 0 && (
-                    <span className="min-w-4 h-4 px-1 rounded-full bg-rose-500 text-slate-900 text-[10px] font-bold flex items-center justify-center">{item.badge}</span>
+                    <span className="min-w-4 h-4 px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center">{item.badge}</span>
                   )}
                   </div>
                   {item.locked && (

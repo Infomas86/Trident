@@ -234,12 +234,6 @@ export const deleteTrainingGround = async (id) => hit(supabase.from('training_gr
 
 // --- UKT ---
 const POS_KEYS = ['pos1', 'pos2', 'pos3', 'pos4'];
-const SUB_KEYS = {
-  pos1: ['stamina', 'physicalEndurance', 'agility'],
-  pos2: ['jurusPrecision', 'strikeAccuracy', 'stancesStability'],
-  pos3: ['theory', 'history', 'ethicsRespect'],
-  pos4: ['fightingCourage', 'techniqueApplication', 'emotionalControl'],
-};
 const STRUCT_KEYS = ['pp', 'pw', 'pc', 'pac', 'pr', 'par'];
 // Hanya kolom yang dipakai fromCandidateRow (bukan select('*')).
 const CANDIDATE_COLS = [
@@ -300,32 +294,6 @@ export async function joinUktByCode(code) {
   return data;
 }
 
-export async function getCandidate(id) {
-  const r = ok(await supabase.from('ukt_candidates').select(CANDIDATE_COLS).eq('id', id).maybeSingle());
-  return r && fromCandidateRow(r);
-}
-
-const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date()); // YYYY-MM-DD
-
-// Returns 'conflict' when the row changed since baseUpdatedAt (unless force); network/other errors throw.
-export async function saveCandidateScores(id, posScores, notes, { baseUpdatedAt, force = false } = {}) {
-  const { data: sess } = await supabase.auth.getSession();
-  const uid = sess.session?.user?.id;
-  const { data: prof } = await supabase.from('profiles').select('full_name').eq('id', uid).single();
-  const patch = {
-    ...Object.fromEntries(POS_KEYS.map((k) => [k, posScores[k].score])),
-    sub_scores: Object.fromEntries(POS_KEYS.map((k) => [k, posScores[k].sub])),
-    examiner_notes: notes,
-    examiner_id: uid,
-    examiner_name: prof?.full_name ?? null,
-    exam_date: today(),
-  };
-  let q = supabase.from('ukt_candidates').update(patch).eq('id', id);
-  if (!force) q = q.eq('updated_at', baseUpdatedAt);
-  const rows = ok(await q.select('id'));
-  return rows.length ? 'ok' : 'conflict';
-}
-
 // Predikat huruf satu materi (grade null = hapus). Atomik di database: penguji lain tidak tertimpa.
 export async function setPredikat(candidateId, materi, grade) {
   const { error } = await supabase.rpc('set_predikat', { p_id: candidateId, p_materi: materi, p_grade: grade });
@@ -337,23 +305,6 @@ export async function upsertParticipants(rows, eventId) {
   const payload = rows.map((r) => ({
     event_id: eventId, reg_number: r.regNumber, name: r.name, branch: r.branch,
     current_belt: r.currentBelt, target_belt: r.targetBelt,
-  }));
-  ok(await supabase.from('ukt_candidates').upsert(payload, { onConflict: 'event_id,reg_number' }));
-  return payload.length;
-}
-
-export async function upsertCandidates(rows, eventId) {
-  const payload = rows.map((r) => ({
-    event_id: eventId,
-    reg_number: r.regNumber,
-    name: r.name,
-    branch: r.branch,
-    current_belt: r.currentBelt,
-    target_belt: r.targetBelt,
-    ...Object.fromEntries(POS_KEYS.map((k) => [k, r[k]])),
-    sub_scores: Object.fromEntries(POS_KEYS.map((k) => [k, Object.fromEntries(SUB_KEYS[k].map((s) => [s, r[k]]))])),
-    examiner_notes: r.examinerNotes,
-    ...Object.fromEntries(STRUCT_KEYS.map((k) => [`struct_${k}`, r.structure?.[k] ?? ''])),
   }));
   ok(await supabase.from('ukt_candidates').upsert(payload, { onConflict: 'event_id,reg_number' }));
   return payload.length;

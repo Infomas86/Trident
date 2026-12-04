@@ -22,8 +22,10 @@ async function handle(req: Request) {
   const { data: u, error: ue } = await db.auth.getUser(jwt);
   if (ue || !u.user) throw new HttpError(401, 'token tidak valid');
   const me = u.user.id;
-  const { data: prof } = await db.from('profiles').select('role').eq('id', me).maybeSingle();
+  const { data: prof } = await db.from('profiles').select('role, pac').eq('id', me).maybeSingle();
   if (prof?.role !== 'admin') throw new HttpError(403, 'bukan admin');
+  const callerPac = typeof prof.pac === 'string' && prof.pac.trim() ? prof.pac.trim() : null;
+  if (callerPac !== null) throw new HttpError(403, 'khusus admin pusat');
 
   const b = await req.json().catch(() => { throw bad('JSON tidak valid'); });
   const uid = b.user_id;

@@ -4,7 +4,7 @@ import { memoClear } from '../lib/memo';
 import { isTabEnabled } from '../config';
 import { ttlGet, ttlSet } from '../lib/ttlCache';
 import * as api from '../lib/api';
-import { enqueueForUser, withoutUser, syncQueue, loadQueue, saveQueue, loadConflicts, saveConflicts, loadCache, saveCache, clearCaches, overlayQueued, mineScores, mergeKeys, storedAuthUserId } from '../lib/offline';
+import { enqueuePredikat, overlayPredikat, withoutUser, syncPredikatQueue, loadQueue, saveQueue, loadCache, saveCache, clearCaches, storedAuthUserId } from '../lib/offline';
 
 const PROFILE_TIMEOUT_MS = 8000;
 
@@ -55,34 +55,27 @@ export function AppProvider({ children }) {
 
   // Toast notification
   const [toast, setToast] = useState(null);
+  const toastTimerRef = useRef(null);
 
   const showToast = (message, type = 'success') => {
+    clearTimeout(toastTimerRef.current);
     setToast({ message, type });
-    setTimeout(() => {
+    toastTimerRef.current = setTimeout(() => {
       setToast(null);
     }, 4500);
   };
+  useEffect(() => () => clearTimeout(toastTimerRef.current), []);
 
-  // Offline state: online flag, persisted score queue, conflicts awaiting the examiner's choice
+  // Offline state: online flag, persisted predikat queue
   const [isOnline, setIsOnline] = useState(typeof navigator === 'undefined' ? true : navigator.onLine);
   const [offlineQueue, setOfflineQueueState] = useState(loadQueue);
-  const [allConflicts, setAllConflictsState] = useState(loadConflicts);
   const queueRef = useRef(offlineQueue);
-  const conflictsRef = useRef(allConflicts);
   const syncing = useRef(false);
   const syncRef = useRef(() => {});
   const setOfflineQueue = (q) => {
     queueRef.current = q;
     setOfflineQueueState(q);
     saveQueue(q);
-  };
-
-  // Persist like the queue; accepts a value or an updater.
-  const setAllConflicts = (u) => {
-    const next = typeof u === 'function' ? u(conflictsRef.current) : u;
-    conflictsRef.current = next;
-    setAllConflictsState(next);
-    saveConflicts(next);
   };
 
   useEffect(() => {
@@ -141,7 +134,6 @@ export function AppProvider({ children }) {
   const userId = session?.user?.id ?? offlineUid;
   // Only this user's items are shown or synced; other users' items wait for their next sign-in.
   const offlineQueueMine = offlineQueue.filter((i) => i.userId === userId);
-  const conflicts = allConflicts.filter((c) => c.userId === userId);
   useEffect(() => {
     if (!userId) return;
     let cancelled = false;
@@ -174,6 +166,7 @@ export function AppProvider({ children }) {
   const role = profile?.role ?? ROLES.PUBLIC;
   const isStaff = role === ROLES.EXAMINER || role === ROLES.ADMIN;
   const isAdmin = role === ROLES.ADMIN;
+  const isCentralAdmin = isAdmin && !profile?.pac?.trim();
   const currentUser = profile
     ? {
         id: profile.id,
@@ -256,7 +249,7 @@ export function AppProvider({ children }) {
     mutate(() => api.deleteUktEvent(id), 'events', 'UKT dihapus beserta seluruh pesertanya.', 'Gagal menghapus UKT', 'info');
 
   const signOut = async () => {
-    const pending = queueRef.current.filter((i) => i.userId === userId).length + conflictsRef.current.filter((i) => i.userId === userId).length;
+    const pending = queueRef.current.filter((i) => i.userId === userId).length;
     if (pending && !window.confirm(`Ada ${pending} nilai belum terkirim. Keluar dan buang?`)) return;
     const { error } = await supabase.auth.signOut({ scope: 'local' });
     // 'local' drops this device's session even offline; the error is then only the failed revoke request.
@@ -268,7 +261,6 @@ export function AppProvider({ children }) {
     clearCaches();
     memoClear();
     setOfflineQueue(withoutUser(queueRef.current, userId));
-    setAllConflicts(withoutUser(conflictsRef.current, userId));
     showToast('Anda telah keluar dari akun.', 'info');
   };
 
@@ -446,29 +438,31 @@ export function AppProvider({ children }) {
 
   const refreshCandidates = () => loaders.candidates().catch(() => showToast('Gagal menyegarkan data', 'error'));
 
-  // Send the whole queue; one run at a time. Network errors keep items queued, conflicts go to the panel.
+  // Kirim antrean predikat offline; sekali jalan dalam satu waktu.
   const syncNow = async () => {
     const snapshot = queueRef.current.filter((i) => i.userId === userId);
-    // needs a real session: without one (offline fallback) saves would run as a guest and look like conflicts
     if (syncing.current || !session || !navigator.onLine || !snapshot.length) return;
     syncing.current = true;
     try {
-      const r = await syncQueue(
+      const r = await syncPredikatQueue(
         snapshot,
-        (item) => api.saveCandidateScores(item.candidateId, item.posScores, item.notes, { baseUpdatedAt: item.baseUpdatedAt }),
+        (item) => api.setPredikat(item.candidateId, item.materi, item.grade),
         { online: () => navigator.onLine },
       );
-      // others' items untouched; mine: replaced by the remaining version (may be marked failed), new/changed-while-syncing kept
-      const sent = (i) => snapshot.some((s) => s.candidateId === i.candidateId && s.savedAt === i.savedAt);
+      const keyOf = (i) => `${i.candidateId}:${i.materi}:${i.savedAt}`;
+      const sentKeys = new Set(snapshot.map(keyOf));
+      const remainingMap = new Map(r.remaining.map((x) => [keyOf(x), x]));
       setOfflineQueue(
-        queueRef.current.flatMap((i) => (i.userId !== userId || !sent(i) ? [i] : r.remaining.filter((x) => x.candidateId === i.candidateId))),
+        queueRef.current.flatMap((i) => {
+          if (i.userId !== userId || !sentKeys.has(keyOf(i))) return [i];
+          const rem = remainingMap.get(keyOf(i));
+          return rem ? [rem] : [];
+        }),
       );
-      if (r.conflicts.length) {
-        setAllConflicts((prev) => [...prev.filter((c) => c.userId !== userId || !r.conflicts.some((x) => x.candidateId === c.candidateId)), ...r.conflicts]);
-        showToast(`${r.conflicts.length} nilai bentrok dengan penguji lain, pilih di panel Nilai bentrok`, 'error');
-      }
-      if (r.synced) showToast(`${r.synced} nilai terkirim`, 'success');
-      if (r.synced || r.conflicts.length) await refreshCandidates();
+      const failedCount = r.remaining.filter((x) => x.failed).length;
+      if (r.synced) showToast(`${r.synced} predikat terkirim`, 'success');
+      if (failedCount) showToast(`${failedCount} predikat gagal dikirim, periksa panel offline`, 'error');
+      if (r.synced) await refreshCandidates();
     } finally {
       syncing.current = false;
     }
@@ -481,102 +475,58 @@ export function AppProvider({ children }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [profile?.id, !!session]);
 
-  const resolveConflict = async (candidateId, choice) => {
-    const item = conflicts.find((c) => c.candidateId === candidateId);
-    if (!item) return;
-    if (choice === 'mine') {
-      if (!session) {
-        showToast('Gagal mengirim nilai, periksa koneksi', 'error');
-        return;
-      }
-      let r;
-      try {
-        if (item.posKeys == null) {
-          // full evaluation: my whole sheet wins
-          r = await api.saveCandidateScores(item.candidateId, item.posScores, item.notes, { baseUpdatedAt: item.baseUpdatedAt, force: true });
-        } else {
-          // quick-pos: put only my posts into the fresh row, guarded by its updated_at
-          const fresh = await api.getCandidate(item.candidateId);
-          r = fresh ? await api.saveCandidateScores(item.candidateId, mineScores(fresh, item), fresh.examinerNotes, { baseUpdatedAt: fresh.updatedAt }) : 'gone';
-        }
-      } catch (e) {
-        console.error(e);
-        showToast('Gagal mengirim nilai, periksa koneksi', 'error');
-        return;
-      }
-      if (r === 'conflict') {
-        showToast('Nilai baru saja diubah lagi oleh penguji lain, coba lagi', 'error');
-        refreshCandidates();
-        return;
-      }
-      if (r !== 'ok') {
-        showToast('Nilai tidak bisa dikirim (ditolak server atau peserta dihapus)', 'error');
-        return;
-      }
-      showToast(`Nilai ${item.candidateName ?? 'peserta'} dikirim`, 'success');
-    }
-    setAllConflicts((prev) => prev.filter((c) => c.userId !== userId || c.candidateId !== candidateId));
-    refreshCandidates();
+  // Buang satu predikat yang tersangkut di antrean (setelah konfirmasi).
+  const discardQueued = (candidateId, materi) => {
+    if (!window.confirm('Buang predikat yang belum terkirim ini?')) return;
+    setOfflineQueue(queueRef.current.filter((i) => !(i.userId === userId && i.candidateId === candidateId && i.materi === materi)));
   };
 
-  // Drop a stuck queued item (after confirm).
-  const discardQueued = (candidateId) => {
-    if (!window.confirm('Buang nilai yang belum terkirim ini?')) return;
-    setOfflineQueue(queueRef.current.filter((i) => i.userId !== userId || i.candidateId !== candidateId));
-  };
-
-  // UKT Candidate Score Update. baseUpdatedAt = updatedAt of the snapshot the examiner edited.
-  // posKeys = posts changed (quick-pos), null = full evaluation. newPosScores already includes my queued posts.
-  // Always resolves true: the score is saved on the server, queued on the phone, or parked as a conflict.
-  const handleUpdateCandidateScores = async (candidateId, newPosScores, notes, baseUpdatedAt, posKeys = null) => {
-    const target = candidatesList.find((c) => c.id === candidateId);
-    const queued = offlineQueueMine.find((q) => q.candidateId === candidateId);
-    // newPosScores carries the queued posts, so guard against the server version they were based on.
-    const base = queued?.baseUpdatedAt ?? baseUpdatedAt;
-    const item = {
-      userId, candidateId, candidateName: target?.name, posScores: newPosScores, notes, baseUpdatedAt: base,
-      posKeys: queued ? mergeKeys(queued.posKeys, posKeys) : posKeys, savedAt: new Date().toISOString(),
-    };
-    let result;
-    if (navigator.onLine && session) {
-      try {
-        result = await api.saveCandidateScores(candidateId, newPosScores, notes, { baseUpdatedAt: base });
-      } catch (e) {
-        console.error(e);
-      }
-    }
-    if (!result) {
-      setOfflineQueue(enqueueForUser(queueRef.current, userId, item));
-      showToast('Disimpan di HP ini, dikirim saat sinyal kembali', 'info');
-      return true;
-    }
-    setOfflineQueue(queueRef.current.filter((q) => q.userId !== userId || q.candidateId !== candidateId));
-    setAllConflicts((prev) => prev.filter((c) => c.userId !== userId || c.candidateId !== candidateId));
-    if (result === 'conflict') {
-      setAllConflicts((prev) => [...prev, item]);
-      showToast('Nilai sudah diubah penguji lain, pilih di panel Nilai bentrok', 'error');
-      refreshCandidates();
-      return true;
-    }
-    showToast(`Nilai UKT ${target?.name ?? 'Peserta UKT'} berhasil disimpan!`, 'success');
-    refreshCandidates();
-    return true;
-  };
-
-  // Predikat huruf per materi (UKT model rubrik). Tampil langsung (optimistis); gagal = kembalikan dari server.
+  // Predikat huruf per materi (UKT model rubrik). Simpan ke antrean lokal dulu agar progres aman saat sinyal putus.
   const handleSetPredikat = async (candidateId, materi, grade) => {
-    setCandidatesList((list) => list.map((c) => {
-      if (c.id !== candidateId) return c;
-      const predikat = { ...c.predikat };
-      if (grade) predikat[materi] = grade; else delete predikat[materi];
-      return { ...c, predikat };
-    }));
+    const target = candidatesList.find((c) => c.id === candidateId);
+    const item = { userId, candidateId, candidateName: target?.name, materi, grade, savedAt: new Date().toISOString() };
+    setOfflineQueue(enqueuePredikat(queueRef.current, item));
+    if (!navigator.onLine || !session) {
+      showToast('Disimpan di perangkat, akan dikirim saat sinyal kembali', 'info');
+      return;
+    }
     try {
       await api.setPredikat(candidateId, materi, grade);
+      setOfflineQueue(
+        queueRef.current.filter(
+          (q) => !(q.userId === userId && q.candidateId === candidateId && q.materi === materi && q.savedAt === item.savedAt),
+        ),
+      );
+      setCandidatesList((list) => {
+        const next = list.map((c) => {
+          if (c.id !== candidateId) return c;
+          const predikat = { ...c.predikat };
+          if (grade) predikat[materi] = grade;
+          else delete predikat[materi];
+          return { ...c, predikat };
+        });
+        if (selectedEventIdRef.current) {
+          saveCache('trident_cache_candidates', {
+            events: uktEventsRef.current,
+            eventId: selectedEventIdRef.current,
+            list: next,
+          });
+        }
+        return next;
+      });
     } catch (e) {
       console.error(e);
-      showToast(e instanceof api.UserError ? e.message : 'Predikat gagal disimpan, periksa koneksi', 'error');
-      refreshCandidates();
+      if (e instanceof api.UserError) {
+        setOfflineQueue(
+          queueRef.current.filter(
+            (q) => !(q.userId === userId && q.candidateId === candidateId && q.materi === materi && q.savedAt === item.savedAt),
+          ),
+        );
+        showToast(e.message, 'error');
+        refreshCandidates();
+      } else {
+        showToast('Sinyal terganggu — predikat disimpan di perangkat & akan dikirim otomatis', 'info');
+      }
     }
   };
 
@@ -593,22 +543,6 @@ export function AppProvider({ children }) {
     }
     showToast(`${count} peserta UKT tersimpan.`, 'success');
     refreshCandidates();
-    return true;
-  };
-
-  // Import Candidates (rows = CandidateInput[] from parseCandidatesCsv)
-  const handleImportCandidates = async (rows) => {
-    let count;
-    try {
-      if (!selectedEventId) throw new api.UserError('Pilih atau buat UKT terlebih dahulu');
-      count = await api.upsertCandidates(rows, selectedEventId);
-    } catch (e) {
-      console.error(e);
-      showToast(e.message === api.NOT_ALLOWED || e instanceof api.UserError ? e.message : 'Gagal mengimpor peserta', 'error');
-      return false;
-    }
-    showToast(`Berhasil mengimpor ${count} peserta Ujian Kenaikan Tingkat!`, 'success');
-    loaders.candidates().catch(() => showToast('Gagal menyegarkan data', 'error'));
     return true;
   };
 
@@ -672,6 +606,7 @@ export function AppProvider({ children }) {
         ROLES,
         isStaff,
         isAdmin,
+        isCentralAdmin,
         authLoading,
         signIn,
         signUp,
@@ -730,16 +665,11 @@ export function AppProvider({ children }) {
         handleVerifyDonation,
         siteContent,
         handleUpdateSiteContent,
-        candidatesList: overlayQueued(candidatesList, offlineQueueMine),
-        serverCandidatesList: candidatesList,
-        handleUpdateCandidateScores,
+        candidatesList: overlayPredikat(candidatesList, offlineQueueMine),
         isOnline,
         offlineQueue: offlineQueueMine,
-        conflicts,
         discardQueued,
         syncNow,
-        resolveConflict,
-        handleImportCandidates,
         handleSetPredikat,
         handleImportParticipants,
         handleDeleteCandidate,

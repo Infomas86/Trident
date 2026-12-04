@@ -652,7 +652,7 @@ export default function VisiMisiSection() {
                       href={waLink}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-slate-900 font-bold text-xs flex items-center gap-1.5 shadow-md shadow-emerald-950/50 transition-all hover:scale-105 shrink-0"
+                      className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center gap-1.5 shadow-md shadow-emerald-950/20 transition-all hover:scale-105 shrink-0"
                     >
                       <MessageCircle className="w-4 h-4" />
                       <span>WhatsApp</span>

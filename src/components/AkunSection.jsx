@@ -11,7 +11,7 @@ const EMPTY = { email: '', password: '', full_name: '', role: ROLES.MEMBER, reg_
 const blank = (v) => v.trim() || null;
 
 export default function AkunSection() {
-  const { showToast, currentUser } = useApp();
+  const { showToast, currentUser, isCentralAdmin } = useApp();
   const [users, setUsers] = useState(() => memoGet('users') ?? []);
   const [q, setQ] = useState('');
   const [form, setForm] = useState(EMPTY);
@@ -23,7 +23,9 @@ export default function AkunSection() {
     console.error(e);
     showToast(e instanceof api.UserError ? e.message : 'Gagal memuat akun', 'error');
   });
-  useEffect(() => { load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (isCentralAdmin) load();
+  }, [isCentralAdmin]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Run an admin action, toast the outcome, reload the list.
   const run = async (call, okMsg, failMsg) => {
@@ -113,61 +115,72 @@ Akun dan profilnya terhapus dan tidak bisa dikembalikan. Riwayat donasinya tetap
     <div className="space-y-8 py-6">
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-2xl font-extrabold text-slate-900 font-['Cinzel']">Kelola Akun</h2>
-        <button type="button" onClick={() => load(true)} className="px-4 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-900 text-xs font-bold">Muat ulang</button>
+        {isCentralAdmin && (
+          <button type="button" onClick={() => load(true)} className="px-4 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-900 text-xs font-bold">Muat ulang</button>
+        )}
       </div>
 
       <div className="trident-card rounded-2xl p-5 border border-slate-200">
         <RegCodesSection />
       </div>
 
-      <form onSubmit={create} className="trident-card rounded-2xl p-5 border border-slate-200 space-y-3">
-        <h3 className="text-sm font-bold text-slate-900">Tambah Akun</h3>
-        <div className="grid sm:grid-cols-3 gap-3">{fields(form, setF, true)}</div>
-        <button type="submit" disabled={busy} className="px-5 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-slate-950 text-xs font-bold">Tambah</button>
-      </form>
-
-      {edit && (
-        <form onSubmit={saveEdit} className="trident-card rounded-2xl p-5 border border-amber-500/40 space-y-3">
-          <h3 className="text-sm font-bold text-slate-900">Ubah Akun</h3>
-          <div className="grid sm:grid-cols-3 gap-3">{fields(edit, setE, false)}</div>
-          <div className="flex gap-2">
-            <button type="submit" disabled={busy} className="px-5 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-slate-950 text-xs font-bold">Simpan</button>
-            <button type="button" onClick={() => setEdit(null)} className="px-5 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-900 text-xs font-bold">Batal</button>
-          </div>
-        </form>
-      )}
-
-      <div className="space-y-3">
-        <input className={input} placeholder="Cari nama, email, atau no. registrasi" value={q} onChange={(e) => setQ(e.target.value)} />
-        <div className="overflow-x-auto rounded-xl border border-slate-200">
-          <table className="w-full text-xs text-left">
-            <thead className="bg-slate-50 text-slate-500">
-              <tr>{['Nama', 'Email', 'Peran', 'PAC', 'No. Reg', 'Status', 'Aksi'].map((h) => <th key={h} className="px-3 py-2 font-semibold">{h}</th>)}</tr>
-            </thead>
-            <tbody>
-              {shown.length === 0 && <tr><td colSpan={7} className="px-3 py-4 text-slate-500">Tidak ada akun.</td></tr>}
-              {shown.map((u) => (
-                <tr key={u.id} className="border-t border-slate-200 text-slate-800">
-                  <td className="px-3 py-2 font-bold text-slate-900">{u.full_name ?? '-'}</td>
-                  <td className="px-3 py-2">{u.email}</td>
-                  <td className="px-3 py-2">{roleLabel(u.role)}</td>
-                  <td className="px-3 py-2">{u.pac ?? '-'}</td>
-                  <td className="px-3 py-2 font-mono">{u.reg_number ?? '-'}</td>
-                  <td className="px-3 py-2">{u.active ? <span className="text-emerald-600">Aktif</span> : <span className="text-rose-600">Nonaktif</span>}</td>
-                  <td className="px-3 py-2 whitespace-nowrap space-x-1">
-                    <button disabled={busy} onClick={() => setEdit({ id: u.id, full_name: u.full_name ?? '', role: u.role ?? ROLES.MEMBER, reg_number: u.reg_number ?? '', pac: u.pac ?? '' })} className="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200">Ubah</button>
-                    <button disabled={busy} onClick={() => reset(u)} className="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200">Reset Sandi</button>
-                    <button disabled={busy} onClick={() => toggle(u)} className={`px-2 py-1 rounded text-slate-900 ${u.active ? 'bg-rose-700 hover:bg-rose-600' : 'bg-emerald-600 hover:bg-emerald-500'}`}>{u.active ? 'Nonaktifkan' : 'Aktifkan'}</button>
-                    {u.id !== currentUser?.id && (
-                      <button disabled={busy} onClick={() => remove(u)} className="px-2 py-1 rounded text-slate-900 bg-rose-50 hover:bg-rose-100 border border-rose-200">Hapus</button>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+      {!isCentralAdmin ? (
+        <div className="trident-card rounded-2xl p-5 border border-slate-200 text-xs text-slate-600">
+          Pengelolaan akun pengguna (buat akun, ubah peran, reset sandi, hapus akun) hanya tersedia untuk <b>Admin Pusat</b>.
+          Sebagai <b>Admin PAC</b>, Anda dapat membuat dan mengelola Kode Pendaftaran untuk PAC Anda di atas.
         </div>
-      </div>
+      ) : (
+        <>
+          <form onSubmit={create} className="trident-card rounded-2xl p-5 border border-slate-200 space-y-3">
+            <h3 className="text-sm font-bold text-slate-900">Tambah Akun</h3>
+            <div className="grid sm:grid-cols-3 gap-3">{fields(form, setF, true)}</div>
+            <button type="submit" disabled={busy} className="px-5 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-slate-950 text-xs font-bold">Tambah</button>
+          </form>
+
+          {edit && (
+            <form onSubmit={saveEdit} className="trident-card rounded-2xl p-5 border border-amber-500/40 space-y-3">
+              <h3 className="text-sm font-bold text-slate-900">Ubah Akun</h3>
+              <div className="grid sm:grid-cols-3 gap-3">{fields(edit, setE, false)}</div>
+              <div className="flex gap-2">
+                <button type="submit" disabled={busy} className="px-5 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-slate-950 text-xs font-bold">Simpan</button>
+                <button type="button" onClick={() => setEdit(null)} className="px-5 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-900 text-xs font-bold">Batal</button>
+              </div>
+            </form>
+          )}
+
+          <div className="space-y-3">
+            <input className={input} placeholder="Cari nama, email, atau no. registrasi" value={q} onChange={(e) => setQ(e.target.value)} />
+            <div className="overflow-x-auto rounded-xl border border-slate-200">
+              <table className="w-full text-xs text-left">
+                <thead className="bg-slate-50 text-slate-500">
+                  <tr>{['Nama', 'Email', 'Peran', 'PAC', 'No. Reg', 'Status', 'Aksi'].map((h) => <th key={h} className="px-3 py-2 font-semibold">{h}</th>)}</tr>
+                </thead>
+                <tbody>
+                  {shown.length === 0 && <tr><td colSpan={7} className="px-3 py-4 text-slate-500">Tidak ada akun.</td></tr>}
+                  {shown.map((u) => (
+                    <tr key={u.id} className="border-t border-slate-200 text-slate-800">
+                      <td className="px-3 py-2 font-bold text-slate-900">{u.full_name ?? '-'}</td>
+                      <td className="px-3 py-2">{u.email}</td>
+                      <td className="px-3 py-2">{roleLabel(u.role)}</td>
+                      <td className="px-3 py-2">{u.pac ?? '-'}</td>
+                      <td className="px-3 py-2 font-mono">{u.reg_number ?? '-'}</td>
+                      <td className="px-3 py-2">{u.active ? <span className="text-emerald-600">Aktif</span> : <span className="text-rose-600">Nonaktif</span>}</td>
+                      <td className="px-3 py-2 whitespace-nowrap space-x-1">
+                        <button disabled={busy} onClick={() => setEdit({ id: u.id, full_name: u.full_name ?? '', role: u.role ?? ROLES.MEMBER, reg_number: u.reg_number ?? '', pac: u.pac ?? '' })} className="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200">Ubah</button>
+                        <button disabled={busy} onClick={() => reset(u)} className="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200">Reset Sandi</button>
+                        <button disabled={busy} onClick={() => toggle(u)} className={`px-2 py-1 rounded text-white font-semibold ${u.active ? 'bg-rose-700 hover:bg-rose-600' : 'bg-emerald-600 hover:bg-emerald-500'}`}>{u.active ? 'Nonaktifkan' : 'Aktifkan'}</button>
+                        {u.id !== currentUser?.id && (
+                          <button disabled={busy} onClick={() => remove(u)} className="px-2 py-1 rounded text-slate-900 bg-rose-50 hover:bg-rose-100 border border-rose-200">Hapus</button>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </>
+      )}
     </div>
   );
 }

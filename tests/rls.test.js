@@ -500,3 +500,14 @@ test('predikat UKT: anggota yang no. registrasinya cocok hanya melihat predikat 
   const { data } = await me.client.from('ukt_candidates').select('name, predikat');
   assert.deepEqual(data, [{ name: 'Milik Saya', predikat: { I: 'A' } }]);
 });
+
+test('keamanan: admin PAC tidak bisa mengosongkan pac diri sendiri atau memanggil manage-user', async () => {
+  const pacAdmin = await createTestUser('admin', { pac: `PAC-T-${RUN}` });
+  const up = await pacAdmin.client.from('profiles').update({ pac: null }).eq('id', pacAdmin.id).select('id, pac');
+  assert.ifError(up.error);
+  assert.equal(up.data.length, 0, 'RLS profiles menolak update dari admin PAC');
+  const { data: check } = await admin.from('profiles').select('pac').eq('id', pacAdmin.id).single();
+  assert.equal(check.pac, `PAC-T-${RUN}`);
+  assert.equal(status(await call(pacAdmin, { action: 'list' })), 403);
+  assert.equal(status(await call(pacAdmin, { action: 'update_profile', user_id: pacAdmin.id, pac: null })), 403);
+});

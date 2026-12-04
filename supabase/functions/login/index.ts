@@ -14,34 +14,45 @@ const db = createClient(SUPABASE_URL, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
   { auth: { persistSession: false, autoRefreshToken: false } });
 
 const MAX_FAILS = 5;
-const WINDOW = '15 minutes';
 const LOCKED_MSG = 'Terlalu banyak percobaan gagal untuk akun ini. Coba lagi dalam 15 menit.';
 
 class HttpError extends Error { constructor(public status: number, msg: string) { super(msg); } }
 
-function corsHeaders(origin: string | null) {
-  const allow = origin && ORIGINS.includes(origin) ? origin : ORIGINS[0];
-  return { 'Access-Control-Allow-Origin': allow, 'Access-Control-Allow-Headers': 'authorization, apikey, content-type', 'Access-Control-Allow-Methods': 'POST, OPTIONS', Vary: 'Origin' };
+function corsHeaders(origin: string | null): Record<string, string> {
+  return {
+    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    Vary: 'Origin',
+    ...(origin && ORIGINS.includes(origin) ? { 'Access-Control-Allow-Origin': origin } : {}),
+  };
 }
 
+// Hitung kegagalan beruntun terbaru dalam 15 menit (berhenti begitu menemui login yang sukses).
 async function recentFails(email: string): Promise<number> {
   const since = new Date(Date.now() - 15 * 60 * 1000).toISOString();
-  const { count, error } = await db.from('login_guard').select('*', { count: 'exact', head: true })
-    .ilike('email', email).eq('success', false).gte('attempted_at', since);
+  const { data, error } = await db
+    .from('login_guard')
+    .select('success')
+    .eq('email', email)
+    .gte('attempted_at', since)
+    .order('attempted_at', { ascending: false })
+    .limit(MAX_FAILS);
   if (error) throw new Error(error.message);
-  return count ?? 0;
+  let fails = 0;
+  for (const row of data ?? []) {
+    if (row.success) break;
+    fails++;
+  }
+  return fails;
 }
 
 const record = (email: string, success: boolean) => db.from('login_guard').insert({ email, success });
 
 async function handle(req: Request) {
   const b = await req.json().catch(() => { throw new HttpError(400, 'JSON tidak valid'); });
-  const email = typeof b.email === 'string' ? b.email.trim() : '';
+  const email = typeof b.email === 'string' ? b.email.trim().toLowerCase() : '';
   const password = typeof b.password === 'string' ? b.password : '';
   if (!email || !password) throw new HttpError(400, 'email dan password wajib diisi');
-
-  // Pembersihan ringan: baris lebih tua dari sehari tidak lagi relevan untuk jendela 15 menit.
-  db.from('login_guard').delete().lt('attempted_at', new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()).then(() => {});
 
   if ((await recentFails(email)) >= MAX_FAILS) throw new HttpError(429, LOCKED_MSG);
 
@@ -55,13 +66,17 @@ async function handle(req: Request) {
 
 Deno.serve(async (req) => {
   const origin = req.headers.get('Origin');
-  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: corsHeaders(origin) });
+  const cors = corsHeaders(origin);
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
   try {
     const res = await handle(req);
-    for (const [k, v] of Object.entries(corsHeaders(origin))) res.headers.set(k, v);
+    for (const [k, v] of Object.entries(cors)) res.headers.set(k, v);
     return res;
   } catch (e) {
-    const status = e instanceof HttpError ? e.status : 500;
-    return new Response(JSON.stringify({ error: e instanceof Error ? e.message : 'internal error' }), { status, headers: { 'content-type': 'application/json', ...corsHeaders(origin) } });
+    if (e instanceof HttpError) {
+      return new Response(JSON.stringify({ error: e.message }), { status: e.status, headers: { 'content-type': 'application/json', ...cors } });
+    }
+    console.error(e);
+    return new Response(JSON.stringify({ error: 'kesalahan server' }), { status: 500, headers: { 'content-type': 'application/json', ...cors } });
   }
 });

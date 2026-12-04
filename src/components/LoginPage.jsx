@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
+import { isTabEnabled } from '../config';
 import { X, Lock, Sparkles, Eye, EyeOff, UserPlus } from 'lucide-react';
 
 const inputCls =
@@ -67,6 +68,17 @@ export default function LoginPage() {
     );
   };
 
+  const protectedTabs = [
+    isTabEnabled('agenda') && 'Agenda',
+    isTabEnabled('donasi') && 'Donasi',
+    isTabEnabled('ukt') && 'Ujian Kenaikan Tingkat',
+  ].filter(Boolean);
+  const loginSubtitle = protectedTabs.length > 1
+    ? `Masuk untuk membuka ${protectedTabs.slice(0, -1).join(', ')}, dan ${protectedTabs.at(-1)}.`
+    : protectedTabs.length === 1
+    ? `Masuk untuk membuka ${protectedTabs[0]}.`
+    : 'Masuk dengan akun perguruan Anda.';
+
   const tab = (key, label) => (
     <button
       type="button"
@@ -103,7 +115,7 @@ export default function LoginPage() {
           </h3>
           <p className="text-xs sm:text-sm text-slate-500">
             {mode === 'login'
-              ? 'Masuk untuk membuka Agenda, Donasi, dan Ujian Kenaikan Tingkat.'
+              ? loginSubtitle
               : 'Daftar sebagai anggota perguruan.'}
           </p>
         </div>
