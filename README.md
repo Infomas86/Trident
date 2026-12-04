@@ -1,55 +1,39 @@
-# Trident - Martial Arts Academy Management & UKT System
+# Pagar Nusa Kota Batam (Trident) — Sistem Manajemen & UKT
 
-Aplikasi web manajemen perguruan seni bela diri modern yang mengintegrasikan transparansi evaluasi tingkatan (**Ujian Kenaikan Tingkat / UKT**), publikasi prestasi atlet, agenda kegiatan, serta kemandirian donasi digital padepokan.
+Aplikasi web & Android (Capacitor) untuk manajemen perguruan Pencak Silat Nahdlatul Ulama Pagar Nusa Kota Batam, mencakup informasi perguruan, warta resmi, donasi digital, serta Ujian Kenaikan Tingkat (UKT) berbasis Supabase.
 
 ---
 
 ## 🥋 Tingkatan Sabuk (Belt Hierarchy)
 
 Perguruan menggunakan hierarki tingkatan sabuk berjenjang:
-1. **Sabuk Hijau Strip Putih** 
+1. **Sabuk Hijau Strip Putih**
 2. **Sabuk Hijau Strip Kuning**
 3. **Sabuk Hijau Strip Merah**
 4. **Sabuk Hijau Strip Biru**
 5. **Sabuk Hijau Strip Cokelat**
-6. **Sabuk Hijau Strip Hitam** 
+6. **Sabuk Hijau Strip Hitam**
 
 ---
 
-## 🛡️ Modul Utama Sesuai PRD
+## 🛡️ Modul Utama
 
-1. **Visi, Misi & Sejarah Perguruan**:
-   - 4 Pilar Kesatria (Integritas, Keunggulan Teknik, Persaudaraan, Pengabdian).
-   - Counter statistik real-time (Anggota aktif, medali, cabang padepokan).
-   - Garis masa sejarah interaktif padepokan (1984 - 2026).
+1. **Visi, Misi, Sejarah & Tempat Latihan**:
+   - Pilar perjuangan, statistik perguruan, garis masa sejarah, dan direktori tempat latihan (PAR) beserta kontak pelatih (WhatsApp). Admin Pusat dapat menyunting seluruh konten ini langsung dari UI.
 2. **Berita & Warta Resmi**:
-   - Filter kategori (*Pengumuman*, *Prestasi*, *Perguruan*).
-   - Pencarian berita (*Search bar* real-time).
-   - Modal pembaca warta lengkap.
-3. **Galeri Prestasi Atlet**:
-   - Filter cakupan wilayah (*Internasional*, *Nasional*, *Daerah*).
-   - Badge medali kejuaraan (*Emas*, *Perak*, *Perunggu*).
-4. **Agenda Kegiatan**:
-   - Publikasi jadwal latihan rutin, workshop, dan agenda UKT.
-5. **Program Donasi & Gotong Royong**:
-   - Visualisasi progress bar ketercapaian dana terhadap target.
-   - Pilihan nominal donasi cepat & kustom.
-   - Opsi pembayaran QRIS Dinamis & Virtual Account Bank.
-   - Generator Bukti Resi Donasi Digital dapat dicetak (`window.print()`).
-6. **Ujian Kenaikan Tingkat (UKT 4 Pos)**:
-   - Stasiun penilaian:
-     - **Pos 1: Pengujian Fisik (Bobot 25%)** — Stamina, Push-Up/Sit-Up, Agilitas.
-     - **Pos 2: Pengujian Teknik Jurus (Bobot 30%)** — Presisi Jurus, Akurasi Serangan, Kuda-kuda.
-     - **Pos 3: Pemahaman Materi & Etika (Bobot 20%)** — Teori, Sejarah, Etika Kesatria.
-     - **Pos 4: Pertarungan Sabung / Sparring (Bobot 25%)** — Keberanian Tanding, Teknik, Kontrol Emosi.
-   - Formula Kalkulasi Otomatis:
-     $$\text{Skor Akhir} = (\text{Pos}_1 \times 0.25) + (\text{Pos}_2 \times 0.30) + (\text{Pos}_3 \times 0.20) + (\text{Pos}_4 \times 0.25)$$
-   - Predikat Kelulusan:
-     - $\ge 85.0$: **LULUS DENGAN PUJIAN**
-     - $70.0 - 84.9$: **LULUS**
-     - $< 70.0$: **PERLU HER / TUNDA**
-   - **Fitur Impor & Ekspor Peserta (CSV)**.
-   - **Kode Otorisasi Admin Penguji**: Anggota wajib memasukkan kode admin (`TRIDENT2026`) untuk membuka meja pengujian.
+   - Filter kategori (*Pengumuman*, *Prestasi*, *Perguruan*), pencarian real-time, unggah foto terkompresi (WebP), serta modal pembaca warta.
+3. **Program Donasi & Gotong Royong**:
+   - Visualisasi ketercapaian target, QRIS & rekening bank, unggah bukti transfer terverifikasi admin, riwayat donasi pribadi, serta resi digital siap cetak (`window.print()`).
+4. **Ujian Kenaikan Tingkat (UKT Rubrik Resmi per PAC)**:
+   - Admin Pusat atau Admin PAC membuat acara UKT per PAC dan menghasilkan kode penguji unik per acara (otomatis dibersihkan H+7 via `pg_cron`).
+   - Penilaian model **Rubrik Resmi (Predikat A–E per Materi I–IV)** sesuai tingkat sabuk (Putih→Kuning hingga Pendadaran Cokelat→Hitam), atomik di database sehingga multi-penguji tidak saling menimpa.
+   - **Mode Offline & Auto-Sync**: Ketukan predikat langsung tersimpan di perangkat (`localStorage`), tetap bertahan saat sinyal hilang atau aplikasi ditutup, dan otomatis disinkronkan ke Supabase ketika koneksi kembali.
+   - **Impor & Ekspor CSV Peserta/Hasil** (dengan proteksi CSV formula injection) dan cetak lembar hasil resmi (`SertifikatUkt`).
+5. **Gerbang Kode Pendaftaran & Kelola Akun**:
+   - Pendaftaran mandiri anggota baru wajib memakai kode pendaftaran aktif dari Admin PAC/Pusat (divalidasi di trigger database `handle_new_user`), otomatis menetapkan PAC dan nomor registrasi `PNKB-YYYY-NNNN`.
+   - Admin Pusat mengelola pengguna penuh melalui Edge Function `manage-user`; Admin PAC mengelola kode pendaftaran & acara UKT PAC-nya sendiri.
+6. **Saklar Fitur (`src/config.js`)**:
+   - Tab opsional (*Agenda Kegiatan*, *Prestasi*) dapat dinyalakan/dimatikan terpusat lewat `FEATURES`.
 
 ---
 
@@ -109,16 +93,17 @@ npx supabase db push --remote --yes
 ### 3. Deploy Edge Function
 
 ```bash
+npx supabase functions deploy login --no-verify-jwt --project-ref <ref>
 npx supabase functions deploy manage-user --project-ref <ref>
 ```
 
-Fungsi ini hanya menerima permintaan dari origin yang diizinkan: `capacitor://localhost`, `https://localhost` (APK), `http://localhost:5173` dan `http://127.0.0.1:5173` (dev). Bila aplikasi web dipasang di domain sendiri, tambahkan origin-nya (pisahkan dengan koma bila lebih dari satu), tanpa perlu deploy ulang:
+Kedua fungsi ini hanya menerima permintaan dari origin yang diizinkan: `capacitor://localhost`, `https://localhost` (APK), `http://localhost:5173` dan `http://127.0.0.1:5173` (dev). Bila aplikasi web dipasang di domain sendiri (mis. Cloudflare Pages), tambahkan origin-nya (pisahkan dengan koma bila lebih dari satu), tanpa perlu deploy ulang:
 
 ```bash
 npx supabase secrets set ALLOWED_ORIGINS=https://<domain> --project-ref <ref>
 ```
 
-Tanpa itu halaman Akun akan gagal (galat CORS) di domain tersebut.
+Tanpa itu proses masuk (login) dan halaman Kelola Akun akan gagal (galat CORS) di domain tersebut.
 
 ### 4. Membuat admin pertama
 
@@ -139,7 +124,7 @@ Catatan: menonaktifkan akun **tidak langsung** mengeluarkan pengguna; token logi
 npm run backup
 ```
 
-Hasil: `backups/<YYYY-MM-DD>/` berisi `schema.sql`, `data.sql`, `auth.sql` (data `auth.users` beserta hash kata sandi), dan `donation-proofs/` (semua bukti donasi). Lakukan **sebulan sekali**, simpan salinannya di tempat aman. Folder `backups/` di-git-ignore. `supabase db dump` butuh Docker/Podman yang sedang berjalan.
+Hasil: `backups/<YYYY-MM-DD>/` berisi `schema.sql`, `data.sql`, `auth.sql` (data `auth.users` beserta hash kata sandi), `donation-proofs/` (semua bukti donasi), dan `public-images/` (foto berita, prestasi, tempat latihan, QRIS). Lakukan **sebulan sekali**, simpan salinannya di tempat aman. Folder `backups/` di-git-ignore. `supabase db dump` butuh Docker/Podman yang sedang berjalan.
 
 ### 6. Restore proyek yang berhenti (paused)
 
@@ -150,7 +135,7 @@ Bila harus memulihkan ke proyek **baru** dari hasil backup, urutannya:
 1. Jalankan migrasi: `npx supabase db push --remote --yes` (membuat tabel, kebijakan RLS, bucket).
 2. Muat `auth.sql` (mengisi `auth.users`; `profiles.id` mereferensikannya). Hash kata sandi ikut terbawa, jadi pengguna tetap memakai kata sandi lama.
 3. Muat `data.sql` (isi tabel `public`). Pada CLI saat ini `data.sql` juga memuat ulang baris `auth`, sehingga baris itu akan gagal karena duplikat; abaikan galat tersebut (jangan pakai `ON_ERROR_STOP`), atau muat lewat SQL Editor/`psql` per bagian `public`.
-4. Unggah ulang berkas dari folder `donation-proofs/` ke bucket `donation-proofs` dengan path yang sama (Dashboard -> Storage).
+4. Unggah ulang berkas dari folder `donation-proofs/` ke bucket `donation-proofs` dan folder `public-images/` ke bucket `public-images` dengan path yang sama (Dashboard -> Storage).
 
 ### 7. Build ulang APK
 

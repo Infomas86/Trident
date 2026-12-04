@@ -61,8 +61,8 @@ export default function DonasiVerifikasi() {
               <p className="text-slate-500">{d.timestamp} · {d.refNumber}</p>
             </div>
             <div className="flex gap-2 items-start">
-              <button onClick={() => handleVerifyDonation(d.id, 'accepted')} className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-slate-900 font-bold">Terima</button>
-              <button onClick={() => handleVerifyDonation(d.id, 'rejected')} className="px-3 py-1.5 rounded-lg bg-rose-700 hover:bg-rose-600 text-slate-900 font-bold">Tolak</button>
+              <button onClick={() => handleVerifyDonation(d.id, 'accepted')} className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold">Terima</button>
+              <button onClick={() => handleVerifyDonation(d.id, 'rejected')} className="px-3 py-1.5 rounded-lg bg-rose-700 hover:bg-rose-600 text-white font-bold">Tolak</button>
             </div>
           </div>
         ))}

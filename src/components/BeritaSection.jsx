@@ -179,8 +179,8 @@ export default function BeritaSection() {
                     item.category === 'Pengumuman'
                       ? 'bg-amber-500/90 text-slate-950 font-extrabold'
                       : item.category === 'Prestasi'
-                      ? 'bg-teal-600/90 text-slate-900'
-                      : 'bg-emerald-600/90 text-slate-900'
+                      ? 'bg-teal-600/90 text-white'
+                      : 'bg-emerald-600/90 text-white'
                   }`}>
                     {item.category}
                   </span>

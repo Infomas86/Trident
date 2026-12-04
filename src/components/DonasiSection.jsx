@@ -74,7 +74,7 @@ export default function DonasiSection() {
   if (role === ROLES.PUBLIC) {
     return (
       <div className="py-12 max-w-2xl mx-auto text-center space-y-6">
-        <div className="w-20 h-20 rounded-3xl bg-amber-950/60 border border-amber-500/30 flex items-center justify-center mx-auto shadow-2xl">
+        <div className="w-20 h-20 rounded-3xl bg-amber-50 border border-amber-200 flex items-center justify-center mx-auto shadow-2xl">
           <Lock className="w-10 h-10 text-amber-500 animate-pulse" />
         </div>
         <div className="space-y-2">
@@ -318,7 +318,7 @@ export default function DonasiSection() {
                 </div>
                 <div className="flex items-center gap-3">
                   <span className="font-mono font-bold text-amber-500">Rp {d.amount.toLocaleString('id-ID')}</span>
-                  <span className={`px-2 py-0.5 rounded font-bold ${d.status === 'accepted' ? 'bg-emerald-950 text-emerald-600' : d.status === 'rejected' ? 'bg-rose-50 text-rose-600' : 'bg-amber-950 text-amber-500'}`}>
+                  <span className={`px-2 py-0.5 rounded font-bold border ${d.status === 'accepted' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : d.status === 'rejected' ? 'bg-rose-50 text-rose-600 border-rose-200' : 'bg-amber-50 text-amber-700 border-amber-200'}`}>
                     {d.status === 'accepted' ? 'Diterima' : d.status === 'rejected' ? 'Ditolak' : 'Menunggu'}
                   </span>
                   {d.status === 'accepted' && (

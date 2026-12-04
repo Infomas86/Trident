@@ -65,12 +65,13 @@ export function AppProvider({ children }) {
   // Toast notification
   const [toast, setToast] = useState(null);
 
+  const toastTimerRef = useRef(null);
   const showToast = (message, type = 'success') => {
+    clearTimeout(toastTimerRef.current);
     setToast({ message, type });
-    setTimeout(() => {
-      setToast(null);
-    }, 4500);
+    toastTimerRef.current = setTimeout(() => setToast(null), 4500);
   };
+  useEffect(() => () => clearTimeout(toastTimerRef.current), []);
 
   // Offline state: online flag and the persisted predikat queue
   const [isOnline, setIsOnline] = useState(typeof navigator === 'undefined' ? true : navigator.onLine);

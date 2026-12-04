@@ -102,7 +102,7 @@ export default function Navbar() {
                   <Icon className={`w-4 h-4 ${isActive ? 'text-amber-500' : 'text-slate-500'}`} />
                   <span>{item.label}</span>
                   {item.badge > 0 && (
-                    <span className="min-w-4 h-4 px-1 rounded-full bg-rose-500 text-slate-900 text-[10px] font-bold flex items-center justify-center">{item.badge}</span>
+                    <span className="min-w-4 h-4 px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center">{item.badge}</span>
                   )}
                   {item.locked && (
                     <span className="flex items-center justify-center w-4 h-4 rounded-full bg-slate-100 text-amber-500/80 border border-amber-500/20 ml-0.5" title="Khusus Anggota & Penguji">
