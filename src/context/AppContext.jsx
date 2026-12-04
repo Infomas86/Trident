@@ -4,7 +4,7 @@ import { memoClear } from '../lib/memo';
 import { isTabEnabled } from '../config';
 import { ttlGet, ttlSet } from '../lib/ttlCache';
 import * as api from '../lib/api';
-import { withoutUser, loadCache, saveCache, clearCaches, storedAuthUserId, loadPredikatQueue, savePredikatQueue, enqueuePredikat, removePredikatItem } from '../lib/offline';
+import { withoutUser, loadCache, saveCache, clearCaches, storedAuthUserId, loadPredikatQueue, savePredikatQueue, enqueuePredikat, markPredikatFailed, removePredikatItem } from '../lib/offline';
 
 const PROFILE_TIMEOUT_MS = 8000;
 
@@ -606,6 +606,8 @@ export function AppProvider({ children }) {
   // belakangan tanpa menimpa penguji lain); ditolak server (UserError, bukan soal jaringan) ->
   // tampilan dikembalikan dari server, tidak diantre (akan gagal lagi kalau dicoba ulang).
   const handleSetPredikat = async (candidateId, materi, grade) => {
+    const target = candidatesList.find((c) => c.id === candidateId);
+    const baseGrade = target?.predikat?.[materi] ?? null;
     setCandidatesList((list) => list.map((c) => {
       if (c.id !== candidateId) return c;
       const predikat = { ...c.predikat };
@@ -614,12 +616,13 @@ export function AppProvider({ children }) {
     }));
     if (navigator.onLine && session) {
       try {
-        await api.setPredikat(candidateId, materi, grade);
+        await api.setPredikat(candidateId, materi, grade, { checkConflict: baseGrade === null, expectedGrade: null });
         setPredikatQueue(removePredikatItem(predikatQueueRef.current, { candidateId, materi, userId }));
         return;
       } catch (e) {
         console.error(e);
         if (e instanceof api.UserError) {
+          setPredikatQueue(removePredikatItem(predikatQueueRef.current, { candidateId, materi, userId }));
           showToast(e.message, 'error');
           refreshCandidates();
           return;
@@ -627,40 +630,67 @@ export function AppProvider({ children }) {
         // bukan penolakan server, kemungkinan jaringan -> lanjut diantre di bawah
       }
     }
-    setPredikatQueue(enqueuePredikat(predikatQueueRef.current, { userId, candidateId, materi, grade, savedAt: new Date().toISOString() }));
+    setPredikatQueue(enqueuePredikat(predikatQueueRef.current, { userId, candidateId, candidateName: target?.name, materi, grade, baseGrade, savedAt: new Date().toISOString() }));
     showToast('Disimpan di HP ini, dikirim saat sinyal kembali', 'info');
   };
 
   // Kirim antrean predikat yang tertunda; satu per satu, dalam urutan diketuk.
   const syncPredikatNow = async () => {
-    const mine = predikatQueueRef.current.filter((i) => i.userId === userId);
+    const mine = predikatQueueRef.current.filter((i) => i.userId === userId && !i.failed);
     if (syncingPredikat.current || !session || !navigator.onLine || !mine.length) return;
     syncingPredikat.current = true;
     let sent = 0;
+    let conflicts = 0;
     try {
       for (const item of mine) {
         try {
-          await api.setPredikat(item.candidateId, item.materi, item.grade);
+          await api.setPredikat(item.candidateId, item.materi, item.grade, {
+            checkConflict: true,
+            expectedGrade: item.baseGrade ?? null,
+          });
           setPredikatQueue(removePredikatItem(predikatQueueRef.current, item));
           sent++;
         } catch (e) {
           if (e instanceof api.UserError) {
-            setPredikatQueue(removePredikatItem(predikatQueueRef.current, item));
-            showToast(`Satu predikat ditolak server: ${e.message}`, 'error');
+            if (e.code === 'CONFLICT') {
+              setPredikatQueue(markPredikatFailed(predikatQueueRef.current, item, e.message, true));
+              conflicts++;
+            } else {
+              setPredikatQueue(removePredikatItem(predikatQueueRef.current, item));
+              showToast(`Satu predikat ditolak server: ${e.message}`, 'error');
+            }
             continue; // bukan soal jaringan, lanjutkan yang lain
           }
           break; // masih gagal jaringan, hentikan dan coba lagi lain kali
         }
       }
     } finally {
-      if (sent) {
-        showToast(`${sent} predikat terkirim`, 'success');
-        refreshCandidates();
-      }
+      if (sent) showToast(`${sent} predikat terkirim`, 'success');
+      if (conflicts) showToast(`${conflicts} nilai bentrok dengan penguji lain — pilih di panel peringatan`, 'error');
+      if (sent || conflicts) refreshCandidates();
       syncingPredikat.current = false;
     }
   };
   syncPredikatRef.current = syncPredikatNow;
+
+  const discardQueuedPredikat = (candidateId, materi) => {
+    setPredikatQueue(removePredikatItem(predikatQueueRef.current, { userId, candidateId, materi }));
+    refreshCandidates();
+  };
+
+  const forceSyncQueuedPredikat = async (candidateId, materi) => {
+    const item = predikatQueueRef.current.find((i) => i.userId === userId && i.candidateId === candidateId && i.materi === materi);
+    if (!item || !navigator.onLine || !session) return;
+    try {
+      await api.setPredikat(candidateId, materi, item.grade, { checkConflict: false });
+      setPredikatQueue(removePredikatItem(predikatQueueRef.current, item));
+      showToast('Nilai berhasil ditimpa di server', 'success');
+      refreshCandidates();
+    } catch (e) {
+      console.error(e);
+      showToast(e instanceof api.UserError ? e.message : 'Gagal menimpa nilai, periksa koneksi', 'error');
+    }
+  };
 
   // Impor peserta model rubrik (rows dari parseRubrikCsv atau form tambah peserta).
   const handleImportParticipants = async (rows) => {
@@ -824,7 +854,10 @@ export function AppProvider({ children }) {
         handleDeleteOfficial,
         candidatesList,
         isOnline,
-        predikatQueueCount: predikatQueueMine.length,
+        predikatQueueCount: predikatQueueMine.filter((i) => !i.failed).length,
+        predikatConflicts: predikatQueueMine.filter((i) => i.failed),
+        discardQueuedPredikat,
+        forceSyncQueuedPredikat,
         handleSetPredikat,
         handleImportParticipants,
         handleDeleteCandidate,

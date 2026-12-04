@@ -16,11 +16,17 @@ export function clearCaches() {
 // User id of the session auth-js keeps in storage (kept even when an offline refresh fails).
 export const storedAuthUserId = (storageKey) => loadCache(storageKey)?.user?.id ?? null;
 
-// Antrean offline untuk predikat rubrik: set_predikat sudah atomik per materi di database (penguji lain tidak tertimpa),
-// jadi tidak perlu baseUpdatedAt/resolusi konflik - ketuk ulang materi yang sama saat offline
-// cukup menimpa item lamanya (hasil akhir yang dikirim nanti), kunci (candidateId, materi, userId).
+// Antrean offline untuk predikat rubrik per (candidateId, materi, userId).
+// Menjaga baseGrade awal agar saat kembali online server bisa mencegah timpa-nilai penguji lain.
 export const loadPredikatQueue = () => loadCache(PREDIKAT_QUEUE_KEY, []);
 export const savePredikatQueue = (q) => saveCache(PREDIKAT_QUEUE_KEY, q);
 const samePredikatItem = (a, b) => a.candidateId === b.candidateId && a.materi === b.materi && a.userId === b.userId;
-export const enqueuePredikat = (queue, item) => [...queue.filter((q) => !samePredikatItem(q, item)), item];
+export const enqueuePredikat = (queue, item) => {
+  const { failed: _failed, conflict: _conflict, ...clean } = item;
+  const existing = queue.find((q) => samePredikatItem(q, clean));
+  const baseGrade = existing && 'baseGrade' in existing ? existing.baseGrade : (clean.baseGrade ?? null);
+  return [...queue.filter((q) => !samePredikatItem(q, clean)), { ...clean, baseGrade }];
+};
+export const markPredikatFailed = (queue, item, message, conflict = false) =>
+  queue.map((q) => (samePredikatItem(q, item) ? { ...q, failed: message, conflict } : q));
 export const removePredikatItem = (queue, item) => queue.filter((q) => !samePredikatItem(q, item));

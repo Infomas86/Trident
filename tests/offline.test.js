@@ -9,10 +9,12 @@ test('withoutUser membuang hanya item satu pengguna', () => {
   assert.deepEqual(withoutUser(q, 'u1'), [item({ userId: 'u2' })]);
 });
 
-test('enqueuePredikat: ketuk ulang materi yang sama menimpa item lama, bukan menambah', () => {
-  const q = enqueuePredikat([item({ grade: 'A' })], item({ grade: 'C' }));
+test('enqueuePredikat: ketuk ulang materi yang sama menimpa item lama, menjaga baseGrade awal', () => {
+  let q = enqueuePredikat([], item({ grade: 'A', baseGrade: null }));
+  q = enqueuePredikat(q, item({ grade: 'C', baseGrade: 'A' }));
   assert.equal(q.length, 1);
   assert.equal(q[0].grade, 'C');
+  assert.equal(q[0].baseGrade, null);
 });
 
 test('enqueuePredikat: materi/peserta/pengguna berbeda tidak saling menimpa', () => {

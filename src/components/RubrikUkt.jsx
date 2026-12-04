@@ -22,7 +22,7 @@ function Progress({ c }) {
 
 // Penilaian UKT model rubrik: pilih peserta, beri predikat A-E per materi. Tersimpan otomatis tiap ketukan.
 export default function RubrikUkt({ candidates, onGrade, onDelete, onExportExcel, area, currentUserId = null }) {
-  const { predikatQueueCount } = useApp();
+  const { isOnline, predikatQueueCount, predikatConflicts = [], discardQueuedPredikat, forceSyncQueuedPredikat } = useApp();
   const [view, setView] = useState('input'); // 'input' | 'hasil'
   const [filter, setFilter] = useState('all');
   const [q, setQ] = useState('');
@@ -107,6 +107,36 @@ export default function RubrikUkt({ candidates, onGrade, onDelete, onExportExcel
         <div className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold">
           <CloudOff className="w-4 h-4 shrink-0" />
           <span>{predikatQueueCount} predikat tersimpan di HP ini, menunggu sinyal untuk dikirim otomatis.</span>
+        </div>
+      )}
+      {predikatConflicts.length > 0 && (
+        <div className="rounded-xl p-3.5 bg-rose-50 border border-rose-200 space-y-2 text-xs text-rose-800">
+          <div className="font-bold">Bentrok nilai dengan penguji lain — pilih nilai yang dipakai:</div>
+          {predikatConflicts.map((item) => (
+            <div key={`${item.candidateId}-${item.materi}`} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-lg bg-white border border-rose-200">
+              <span>
+                <b>{item.candidateName || 'Peserta'}</b> · Materi {item.materi} (offline: <b>{item.grade ?? 'kosong'}</b>) — {item.failed}
+              </span>
+              <div className="flex items-center gap-1.5">
+                {isOnline && forceSyncQueuedPredikat && (
+                  <button
+                    onClick={() => forceSyncQueuedPredikat(item.candidateId, item.materi)}
+                    className="px-2.5 py-1 rounded bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold"
+                  >
+                    Timpa jadi &ldquo;{item.grade ?? 'kosong'}&rdquo;
+                  </button>
+                )}
+                {discardQueuedPredikat && (
+                  <button
+                    onClick={() => discardQueuedPredikat(item.candidateId, item.materi)}
+                    className="px-2.5 py-1 rounded bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 font-bold"
+                  >
+                    Pakai Server
+                  </button>
+                )}
+              </div>
+            </div>
+          ))}
         </div>
       )}
       <div className="flex flex-wrap items-center gap-2">
