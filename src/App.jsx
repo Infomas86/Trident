@@ -3,6 +3,7 @@ import React, { lazy, Suspense } from 'react';
 import ErrorBoundary from './components/ErrorBoundary';
 import { AppProvider, useApp } from './context/AppContext';
 import Navbar from './components/Navbar';
+import MobileBottomNav from './components/MobileBottomNav';
 import LockedFeatureModal from './components/LockedFeatureModal';
 import LoginPage from './components/LoginPage';
 import VisiMisiSection from './components/VisiMisiSection';
@@ -17,12 +18,12 @@ import Footer from './components/Footer';
 import { CheckCircle, Info, AlertCircle } from 'lucide-react';
 
 function MainContent() {
-  const { activeTab, toast, isAdmin } = useApp();
+  const { activeTab, toast, isAdmin, isSuper } = useApp();
 
   return (
-    <div className="min-h-screen flex flex-col bg-white text-slate-900 selection:bg-amber-500 selection:text-slate-950">
-      
-      {/* Navbar with Role Indicator */}
+    <div className="min-h-screen flex flex-col bg-[#f6f8f8] text-slate-900 selection:bg-amber-500 selection:text-slate-950">
+
+      {/* Navbar / Compact Mobile App Bar */}
       <Navbar />
 
       {/* Access Denied Modal for Locked Features */}
@@ -31,10 +32,10 @@ function MainContent() {
       {/* User Login Portal Modal */}
       <LoginPage />
 
-      {/* Toast Notification */}
+      {/* Toast Notification (cleared above floating mobile dock) */}
       {toast && (
-        <div className="fixed bottom-6 right-6 z-50 animate-bounce no-print">
-          <div className="flex items-center gap-2.5 px-4 py-3 rounded-xl bg-slate-50 border border-amber-500/50 text-slate-900 text-xs shadow-2xl backdrop-blur-md">
+        <div className="fixed bottom-24 lg:bottom-6 right-4 lg:right-6 z-50 no-print">
+          <div className="flex items-center gap-2.5 px-4 py-3 rounded-xl bg-white border border-amber-500/50 text-slate-900 text-xs shadow-2xl">
             {toast.type === 'error' ? (
               <AlertCircle className="w-4 h-4 text-rose-600" />
             ) : toast.type === 'info' ? (
@@ -57,7 +58,7 @@ function MainContent() {
         {activeTab === 'agenda' && isTabEnabled('agenda') && <AgendaSection />}
         {activeTab === 'donasi' && <DonasiSection />}
         {activeTab === 'ukt' && <UktSection />}
-        {activeTab === 'verifikasi' && isAdmin && <DonasiVerifikasi />}
+        {activeTab === 'verifikasi' && isSuper && <DonasiVerifikasi />}
         {activeTab === 'akun' && isAdmin && <AkunSection />}
         </Suspense>
         </ErrorBoundary>
@@ -65,6 +66,9 @@ function MainContent() {
 
       {/* Martial Arts Academy Footer */}
       <Footer />
+
+      {/* Floating Emerald & Gold Mobile Bottom Dock */}
+      <MobileBottomNav />
 
     </div>
   );

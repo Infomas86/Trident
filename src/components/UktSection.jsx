@@ -189,6 +189,8 @@ export default function UktSection() {
           onGrade={handleSetPredikat}
           onDelete={canManageEvents ? handleDeleteCandidate : null}
           area={selectedEvent.pac}
+          isOnline={isOnline}
+          offlineCount={offlineQueue.length}
         />
       ) : myCandidate && myTemplate ? (
         <div className="space-y-3">
@@ -206,8 +208,8 @@ export default function UktSection() {
       ) : null}
 
       {importOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 overflow-y-auto">
-          <div className="w-full max-w-lg bg-white rounded-2xl p-5 space-y-3 my-auto">
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 overflow-y-auto">
+          <div className="w-full max-w-lg bg-white rounded-t-3xl sm:rounded-2xl p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] space-y-3 sm:my-auto">
             <div className="flex items-center justify-between">
               <h3 className="text-base font-bold text-slate-900">Impor Peserta (CSV)</h3>
               <button onClick={() => setImportOpen(false)} aria-label="Tutup" className="p-1.5 rounded-lg bg-slate-100"><X className="w-4 h-4" /></button>

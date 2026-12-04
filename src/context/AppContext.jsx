@@ -166,6 +166,7 @@ export function AppProvider({ children }) {
   const role = profile?.role ?? ROLES.PUBLIC;
   const isStaff = role === ROLES.EXAMINER || role === ROLES.ADMIN;
   const isAdmin = role === ROLES.ADMIN;
+  const isSuper = profile?.is_super === true;
   const isCentralAdmin = isAdmin && !profile?.pac?.trim();
   const currentUser = profile
     ? {
@@ -173,6 +174,7 @@ export function AppProvider({ children }) {
         name: profile.full_name,
         email: session?.user?.email,
         role: profile.role,
+        isSuper: profile.is_super === true,
         belt: profile.belt,
         branch: profile.branch,
         regNumber: profile.reg_number,
@@ -284,7 +286,7 @@ export function AppProvider({ children }) {
       }, c),
     campaigns: () => (userId ? api.listCampaigns().then(setCampaignList) : setCampaignList([])),
     myDonations: () => (userId ? api.listMyDonations().then(setMyDonations) : setMyDonations([])),
-    pendingDonations: () => (isAdmin ? api.listPendingDonations().then(setPendingDonations) : setPendingDonations([])),
+    pendingDonations: () => (isSuper ? api.listPendingDonations().then(setPendingDonations) : setPendingDonations([])),
     pillars: (c) => loadPublic('pillars', api.listPillars, setPillars, c),
     timeline: (c) => loadPublic('timeline', api.listTimeline, setTimeline, c),
     grounds: (c) => loadPublic('grounds', api.listTrainingGrounds, setTrainingGrounds, c),
@@ -350,7 +352,7 @@ export function AppProvider({ children }) {
 
   // Data pengguna dimuat setelah profil (peran) siap, jadi tidak diulang saat sesi lalu profil datang bergantian.
   // null = menunggu profil; 'guest' = belum masuk (hanya mengosongkan state, tanpa request).
-  const userScope = !userId ? 'guest' : profile || failedId === userId ? `${userId}:${role}` : null;
+  const userScope = !userId ? 'guest' : profile || failedId === userId ? `${userId}:${role}:${isSuper}` : null;
   useEffect(() => {
     if (userScope === null) return;
     memoClear(); // cache tab lazy (Akun, Kode Daftar) milik akun sebelumnya tidak boleh terbawa
@@ -389,8 +391,9 @@ export function AppProvider({ children }) {
 
   // Leave the admin-only tab when admin rights go away (logout, role change).
   useEffect(() => {
-    if ((activeTab === 'verifikasi' || activeTab === 'akun') && !isAdmin) setActiveTab('visi');
-  }, [activeTab, isAdmin]);
+    if (activeTab === 'verifikasi' && !isSuper) setActiveTab('visi');
+    if (activeTab === 'akun' && !isAdmin) setActiveTab('visi');
+  }, [activeTab, isAdmin, isSuper]);
 
   // Switch tab with access check
   const navigateToTab = (tabName) => {
@@ -399,7 +402,8 @@ export function AppProvider({ children }) {
       setIsLoginModalOpen(true);
       return;
     }
-    if ((tabName === 'verifikasi' || tabName === 'akun') && !isAdmin) return;
+    if (tabName === 'verifikasi' && !isSuper) return;
+    if (tabName === 'akun' && !isAdmin) return;
     setActiveTab(tabName);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -606,6 +610,7 @@ export function AppProvider({ children }) {
         ROLES,
         isStaff,
         isAdmin,
+        isSuper,
         isCentralAdmin,
         authLoading,
         signIn,

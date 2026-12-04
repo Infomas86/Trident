@@ -27,7 +27,7 @@ export default function Footer() {
   };
 
   return (
-    <footer className="mt-20 border-t border-teal-200 bg-white text-slate-500 no-print">
+    <footer className="mt-12 lg:mt-20 pb-24 lg:pb-0 border-t border-teal-200 bg-white text-slate-500 no-print">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
           

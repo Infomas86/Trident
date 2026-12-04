@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 
 export default function BeritaSection() {
-  const { newsList, handleAddNews, handleDeleteNews, isStaff } = useApp();
+  const { newsList, handleAddNews, handleDeleteNews, isStaff, isSuper, currentUser } = useApp();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('Semua');
   const [activeArticle, setActiveArticle] = useState(null);
@@ -162,7 +162,7 @@ export default function BeritaSection() {
                   alt={item.title}
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                 />
-                {isStaff && (
+                {(isSuper || (isStaff && item.authorId === currentUser?.id)) && (
                   <button
                     onClick={(e) => {
                       e.stopPropagation();
