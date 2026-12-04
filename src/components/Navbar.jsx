@@ -10,7 +10,6 @@ import {
   Calendar,
   HeartHandshake,
   GraduationCap,
-  Lock,
   KeyRound,
   LogOut,
   BadgeCheck,
@@ -44,15 +43,21 @@ export default function Navbar() {
     ? { label: 'Penguji', cls: 'bg-[#EDF5F2] text-[#053B2F] font-bold' }
     : { label: 'Anggota', cls: 'bg-[#EDF5F2] text-[#053B2F] font-semibold' };
 
+  const isLoggedIn = role !== ROLES.PUBLIC;
+
   const navItems = [
-    { id: 'visi', label: 'Beranda', icon: Home, locked: false },
-    { id: 'berita', label: 'Kabar Batam', icon: Newspaper, locked: false },
-    { id: 'prestasi', label: 'Prestasi', icon: Trophy, locked: false },
-    { id: 'agenda', label: 'Agenda', icon: Calendar, locked: role === ROLES.PUBLIC },
-    { id: 'donasi', label: 'Donasi', icon: HeartHandshake, locked: role === ROLES.PUBLIC },
-    { id: 'ukt', label: 'UKT', icon: GraduationCap, locked: role === ROLES.PUBLIC },
-    ...(isSuper ? [{ id: 'verifikasi', label: 'Verifikasi', icon: BadgeCheck, locked: false, badge: pendingDonations.length }] : []),
-    ...(isAdmin ? [{ id: 'akun', label: 'Akun', icon: Users, locked: false }] : []),
+    { id: 'visi', label: 'Beranda', icon: Home },
+    { id: 'berita', label: 'Kabar Batam', icon: Newspaper },
+    { id: 'prestasi', label: 'Prestasi', icon: Trophy },
+    ...(isLoggedIn
+      ? [
+          { id: 'agenda', label: 'Agenda', icon: Calendar },
+          { id: 'donasi', label: 'Donasi', icon: HeartHandshake },
+          { id: 'ukt', label: 'UKT', icon: GraduationCap },
+        ]
+      : []),
+    ...(isSuper ? [{ id: 'verifikasi', label: 'Verifikasi', icon: BadgeCheck, badge: pendingDonations.length }] : []),
+    ...(isAdmin ? [{ id: 'akun', label: 'Akun', icon: Users }] : []),
   ].filter((item) => isTabEnabled(item.id));
 
   return (
@@ -101,7 +106,6 @@ export default function Navbar() {
                       {item.badge}
                     </span>
                   )}
-                  {item.locked && <Lock className="w-3 h-3 text-[#E0A12E]" />}
                 </button>
               );
             })}

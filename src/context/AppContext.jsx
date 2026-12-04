@@ -167,7 +167,7 @@ export function AppProvider({ children }) {
   const isStaff = role === ROLES.EXAMINER || role === ROLES.ADMIN;
   const isAdmin = role === ROLES.ADMIN;
   const isSuper = profile?.is_super === true;
-  const isCentralAdmin = isAdmin && !profile?.pac?.trim();
+  const isCentralAdmin = isSuper || (isAdmin && !profile?.pac?.trim());
   const currentUser = profile
     ? {
         id: profile.id,
@@ -187,6 +187,14 @@ export function AppProvider({ children }) {
     const r = await api.signIn(email, password);
     if (r === 'locked') {
       showToast('Terlalu banyak percobaan gagal untuk akun ini. Coba lagi dalam 15 menit.', 'error');
+      return false;
+    }
+    if (r === 'captcha') {
+      showToast('CAPTCHA masih aktif di Supabase Auth. Matikan di Dashboard Supabase → Authentication → Attack Protection.', 'error');
+      return false;
+    }
+    if (r === 'unconfirmed') {
+      showToast('Email belum dikonfirmasi. Cek kotak masuk Anda dan klik tautan konfirmasi.', 'error');
       return false;
     }
     if (r === 'network_error') {
@@ -234,7 +242,7 @@ export function AppProvider({ children }) {
 
   const handleCreateUktEvent = async (input) => {
     try {
-      const { id } = await api.createUktEvent({ ...input, pac: profile?.pac });
+      const { id } = await api.createUktEvent({ ...input, pac: isSuper ? null : profile?.pac });
       await loaders.events();
       setSelectedEventId(id);
       showToast('UKT baru berhasil dibuat. Bagikan kode ke para penguji.', 'success');

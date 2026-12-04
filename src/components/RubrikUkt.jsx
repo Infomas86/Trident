@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Search, X, FileText, Trash2, ArrowLeft, ArrowRight, Wifi, WifiOff } from 'lucide-react';
+import { Search, X, FileText, FileSpreadsheet, Trash2, ArrowLeft, ArrowRight, Wifi, WifiOff } from 'lucide-react';
 import { TEMPLATE, GRADES, templateIndex, gradedCount } from '../lib/rubrik';
 import SertifikatUkt from './SertifikatUkt';
 
@@ -45,7 +45,7 @@ function Progress({ c }) {
 }
 
 // Penilaian UKT model rubrik: Master-Detail Athletic Editorial (tombol lingkaran A-E + progress ring + tonal surfaces).
-export default function RubrikUkt({ candidates, onGrade, onDelete, area, isOnline = true, offlineCount = 0 }) {
+export default function RubrikUkt({ candidates, onGrade, onDelete, onExportExcel, area, isOnline = true, offlineCount = 0 }) {
   const [view, setView] = useState('input'); // 'input' | 'hasil'
   const [filter, setFilter] = useState('all');
   const [q, setQ] = useState('');
@@ -134,18 +134,32 @@ export default function RubrikUkt({ candidates, onGrade, onDelete, area, isOnlin
   return (
     <div className="space-y-4">
       <div className={selected && view === 'input' ? 'hidden lg:block space-y-4' : 'space-y-4'}>
-        <div className="inline-flex p-1 rounded-full bg-[#EDF5F2] w-full sm:w-auto">
-          {[['input', 'Input Penilaian'], ['hasil', 'Lihat Hasil']].map(([k, label]) => (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="inline-flex p-1 rounded-full bg-[#EDF5F2] w-full sm:w-auto">
+            {[['input', 'Input Penilaian'], ['hasil', 'Lihat Hasil']].map(([k, label]) => (
+              <button
+                key={k}
+                onClick={() => setView(k)}
+                className={`flex-1 sm:flex-none px-5 py-2 rounded-full text-xs font-extrabold transition-all ${
+                  view === k ? 'bg-[#053B2F] text-[#FAF9F6] shadow-xs' : 'text-[#053B2F]/70 hover:text-[#053B2F]'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
+          {onExportExcel && (
             <button
-              key={k}
-              onClick={() => setView(k)}
-              className={`flex-1 sm:flex-none px-5 py-2 rounded-full text-xs font-extrabold transition-all ${
-                view === k ? 'bg-[#053B2F] text-[#FAF9F6] shadow-xs' : 'text-[#053B2F]/70 hover:text-[#053B2F]'
-              }`}
+              type="button"
+              onClick={() => onExportExcel(shown.map((x) => x.c))}
+              disabled={shown.length === 0}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#053B2F] hover:bg-[#074E3E] disabled:opacity-45 text-[#FAF9F6] text-xs font-bold shadow-xs transition"
             >
-              {label}
+              <FileSpreadsheet className="w-4 h-4 text-[#E0A12E]" />
+              <span>Ekspor Excel</span>
             </button>
-          ))}
+          )}
         </div>
 
         {filterBar}

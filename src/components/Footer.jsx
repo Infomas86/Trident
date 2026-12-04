@@ -5,7 +5,7 @@ import { MapPin, Phone, Mail, Edit3, Save } from 'lucide-react';
 import logoPagarNusa from '../assets/logo-pagarnusa.png';
 
 export default function Footer() {
-  const { navigateToTab, siteContent, isAdmin, handleUpdateSiteContent } = useApp();
+  const { navigateToTab, siteContent, currentUser, isAdmin, handleUpdateSiteContent } = useApp();
   const [secForm, setSecForm] = useState(null); // null = closed
   const sec = {
     name: siteContent.secretariatName || 'Sekretariat Perguruan',
@@ -79,7 +79,7 @@ export default function Footer() {
                   </button>
                 </li>
               )}
-              {isTabEnabled('agenda') && (
+              {currentUser && isTabEnabled('agenda') && (
               <li>
                   <button
                     onClick={() => navigateToTab('agenda')}
@@ -89,22 +89,26 @@ export default function Footer() {
                   </button>
                 </li>
               )}
-              <li>
-                <button
-                  onClick={() => navigateToTab('donasi')}
-                  className="hover:text-[#053B2F] font-medium transition-colors"
-                >
-                  Donasi Sarana
-                </button>
-              </li>
-              <li>
-                <button
-                  onClick={() => navigateToTab('ukt')}
-                  className="hover:text-[#053B2F] font-medium transition-colors"
-                >
-                  Ujian Kenaikan Tingkat
-                </button>
-              </li>
+              {currentUser && (
+                <>
+                  <li>
+                    <button
+                      onClick={() => navigateToTab('donasi')}
+                      className="hover:text-[#053B2F] font-medium transition-colors"
+                    >
+                      Donasi Sarana
+                    </button>
+                  </li>
+                  <li>
+                    <button
+                      onClick={() => navigateToTab('ukt')}
+                      className="hover:text-[#053B2F] font-medium transition-colors"
+                    >
+                      Ujian Kenaikan Tingkat
+                    </button>
+                  </li>
+                </>
+              )}
             </ul>
           </div>
 

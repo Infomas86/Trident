@@ -15,7 +15,6 @@ import {
   LogOut,
   Wifi,
   WifiOff,
-  Lock,
   X,
   ChevronRight,
   GraduationCap,
@@ -54,7 +53,9 @@ export default function MobileBottomNav() {
     ? { label: 'Penguji', cls: 'bg-[#EDF5F2] text-[#053B2F] font-bold' }
     : { label: 'Anggota', cls: 'bg-[#EDF5F2] text-[#053B2F] font-semibold' };
 
-  const sideIcon = (id, label, Icon, badge = 0, locked = false) => {
+  const isLoggedIn = role !== ROLES.PUBLIC;
+
+  const sideIcon = (id, label, Icon, badge = 0) => {
     const isActive = activeTab === id && !sheetOpen;
     return (
       <button
@@ -77,9 +78,6 @@ export default function MobileBottomNav() {
             {badge}
           </span>
         )}
-        {locked && !badge && (
-          <Lock className="w-2.5 h-2.5 text-[#E0A12E]/90 absolute top-1 right-1.5" />
-        )}
       </button>
     );
   };
@@ -95,62 +93,85 @@ export default function MobileBottomNav() {
         aria-label="Navigasi utama"
         className="lg:hidden fixed bottom-0 inset-x-0 z-40 px-4 pt-2 pb-[max(0.85rem,env(safe-area-inset-bottom))] pointer-events-none no-print"
       >
-        <div className="pointer-events-auto max-w-[360px] mx-auto bg-[#053B2F]/95 backdrop-blur-xl text-[#EDF5F2] rounded-full px-4 py-1.5 flex items-center justify-between shadow-[0_14px_34px_rgba(5,59,47,0.28)]">
-          {sideIcon('visi', 'Beranda', Home)}
-          {sideIcon('berita', 'Kabar Batam', Newspaper)}
+        {isLoggedIn ? (
+          <div className="pointer-events-auto max-w-[360px] mx-auto bg-[#053B2F]/95 backdrop-blur-xl text-[#EDF5F2] rounded-full px-4 py-1.5 flex items-center justify-between shadow-[0_14px_34px_rgba(5,59,47,0.28)]">
+            {sideIcon('visi', 'Beranda', Home)}
+            {sideIcon('berita', 'Kabar Batam', Newspaper)}
 
-          {/* Circular Metallic Gold UKT Center Orb */}
-          <button
-            type="button"
-            onClick={() => go('ukt')}
-            aria-label="Ujian Kenaikan Tingkat"
-            className={`relative -my-4 w-14 h-14 rounded-full bg-gradient-to-b from-[#E8B143] to-[#D49524] hover:from-[#F0BE55] hover:to-[#E0A12E] text-[#053B2F] ring-[5px] ring-[#FAF9F6] shadow-lg flex items-center justify-center font-extrabold text-xs tracking-wide transition-transform active:scale-95 ${
-              uktActive ? 'scale-105' : ''
-            }`}
-          >
-            <span>UKT</span>
-            {role === ROLES.PUBLIC && (
-              <span className="absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full bg-[#053B2F] text-[#E0A12E] flex items-center justify-center shadow">
-                <Lock className="w-2.5 h-2.5" />
-              </span>
-            )}
-            {offlineQueue.length > 0 && (
-              <span
-                title={`${offlineQueue.length} predikat menunggu sinkron`}
-                className="absolute -top-0.5 -right-0.5 min-w-4 h-4 px-1 rounded-full bg-rose-600 text-white text-[10px] font-bold flex items-center justify-center"
-              >
-                {offlineQueue.length}
-              </span>
-            )}
-          </button>
-
-          {sideIcon(
-            'donasi',
-            'Donasi',
-            HeartHandshake,
-            isSuper ? pendingDonations.length : 0,
-            role === ROLES.PUBLIC,
-          )}
-
-          <button
-            type="button"
-            onClick={() => setSheetOpen(true)}
-            aria-label={isAdmin ? 'Menu Admin' : 'Akun'}
-            className={`relative flex flex-col items-center justify-center w-11 h-10 rounded-full transition-colors ${
-              accountActive ? 'text-[#E0A12E]' : 'text-[#EDF5F2]/70 hover:text-white'
-            }`}
-          >
-            <AccountIcon className="w-5 h-5" strokeWidth={accountActive ? 2.2 : 1.8} />
-            <span
-              className={`w-1.5 h-1.5 rounded-full mt-0.5 transition-opacity ${
-                accountActive ? 'bg-[#E0A12E] opacity-100' : 'opacity-0'
+            {/* Circular Metallic Gold UKT Center Orb */}
+            <button
+              type="button"
+              onClick={() => go('ukt')}
+              aria-label="Ujian Kenaikan Tingkat"
+              className={`relative -my-4 w-14 h-14 rounded-full bg-gradient-to-b from-[#E8B143] to-[#D49524] hover:from-[#F0BE55] hover:to-[#E0A12E] text-[#053B2F] ring-[5px] ring-[#FAF9F6] shadow-lg flex items-center justify-center font-extrabold text-xs tracking-wide transition-transform active:scale-95 ${
+                uktActive ? 'scale-105' : ''
               }`}
-            />
-            {isSuper && pendingDonations.length > 0 && (
-              <span className="absolute top-1 right-2 w-2 h-2 rounded-full bg-rose-500" />
+            >
+              <span>UKT</span>
+              {offlineQueue.length > 0 && (
+                <span
+                  title={`${offlineQueue.length} predikat menunggu sinkron`}
+                  className="absolute -top-0.5 -right-0.5 min-w-4 h-4 px-1 rounded-full bg-rose-600 text-white text-[10px] font-bold flex items-center justify-center"
+                >
+                  {offlineQueue.length}
+                </span>
+              )}
+            </button>
+
+            {sideIcon(
+              'donasi',
+              'Donasi',
+              HeartHandshake,
+              isSuper ? pendingDonations.length : 0,
             )}
-          </button>
-        </div>
+
+            <button
+              type="button"
+              onClick={() => setSheetOpen(true)}
+              aria-label={isAdmin ? 'Menu Admin' : 'Akun'}
+              className={`relative flex flex-col items-center justify-center w-11 h-10 rounded-full transition-colors ${
+                accountActive ? 'text-[#E0A12E]' : 'text-[#EDF5F2]/70 hover:text-white'
+              }`}
+            >
+              <AccountIcon className="w-5 h-5" strokeWidth={accountActive ? 2.2 : 1.8} />
+              <span
+                className={`w-1.5 h-1.5 rounded-full mt-0.5 transition-opacity ${
+                  accountActive ? 'bg-[#E0A12E] opacity-100' : 'opacity-0'
+                }`}
+              />
+              {isSuper && pendingDonations.length > 0 && (
+                <span className="absolute top-1 right-2 w-2 h-2 rounded-full bg-rose-500" />
+              )}
+            </button>
+          </div>
+        ) : (
+          <div className="pointer-events-auto max-w-[250px] mx-auto bg-[#053B2F]/95 backdrop-blur-xl text-[#EDF5F2] rounded-full p-1.5 flex items-center gap-1 shadow-[0_14px_34px_rgba(5,59,47,0.28)]">
+            <button
+              type="button"
+              onClick={() => go('visi')}
+              className={`flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-full text-xs transition-all ${
+                activeTab === 'visi'
+                  ? 'bg-[#E0A12E] text-[#053B2F] font-extrabold shadow-xs'
+                  : 'text-[#EDF5F2]/80 hover:text-white font-semibold'
+              }`}
+            >
+              <Home className="w-4 h-4" strokeWidth={activeTab === 'visi' ? 2.2 : 1.8} />
+              <span>Beranda</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => go('berita')}
+              className={`flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-full text-xs transition-all ${
+                activeTab === 'berita'
+                  ? 'bg-[#E0A12E] text-[#053B2F] font-extrabold shadow-xs'
+                  : 'text-[#EDF5F2]/80 hover:text-white font-semibold'
+              }`}
+            >
+              <Newspaper className="w-4 h-4" strokeWidth={activeTab === 'berita' ? 2.2 : 1.8} />
+              <span>Berita</span>
+            </button>
+          </div>
+        )}
       </nav>
 
       {/* Borderless Tonal Account & Admin Bottom Sheet */}
@@ -233,7 +254,7 @@ export default function MobileBottomNav() {
 
             {/* Borderless Soft Tonal Menu Items */}
             <div className="space-y-2">
-              {isTabEnabled('agenda') && (
+              {isLoggedIn && isTabEnabled('agenda') && (
                 <button
                   type="button"
                   onClick={() => go('agenda')}
@@ -292,17 +313,19 @@ export default function MobileBottomNav() {
                   </span>
                 </button>
               )}
-              <button
-                type="button"
-                onClick={() => go('ukt')}
-                className="w-full px-4 py-3.5 rounded-2xl bg-white hover:bg-[#EDF5F2] flex items-center justify-between text-xs font-bold text-[#053B2F] shadow-[0_2px_12px_rgba(5,59,47,0.04)] transition-colors"
-              >
-                <span className="flex items-center gap-3">
-                  <span className="w-8 h-8 rounded-full bg-[#F6EFE0] flex items-center justify-center"><GraduationCap className="w-4 h-4 text-[#C28317]" /></span>
-                  Ujian Kenaikan Tingkat (UKT)
-                </span>
-                <ChevronRight className="w-4 h-4 text-[#053B2F]/40" />
-              </button>
+              {isLoggedIn && (
+                <button
+                  type="button"
+                  onClick={() => go('ukt')}
+                  className="w-full px-4 py-3.5 rounded-2xl bg-white hover:bg-[#EDF5F2] flex items-center justify-between text-xs font-bold text-[#053B2F] shadow-[0_2px_12px_rgba(5,59,47,0.04)] transition-colors"
+                >
+                  <span className="flex items-center gap-3">
+                    <span className="w-8 h-8 rounded-full bg-[#F6EFE0] flex items-center justify-center"><GraduationCap className="w-4 h-4 text-[#C28317]" /></span>
+                    Ujian Kenaikan Tingkat (UKT)
+                  </span>
+                  <ChevronRight className="w-4 h-4 text-[#053B2F]/40" />
+                </button>
+              )}
             </div>
 
             {currentUser ? (

@@ -3,8 +3,8 @@ import { useApp } from '../context/AppContext';
 import UktEventsBar from './UktEventsBar';
 import RubrikUkt from './RubrikUkt';
 import SertifikatUkt from './SertifikatUkt';
-import { TEMPLATE, templateFor, parseRubrikCsv, buildRubrikCsv, IMPORT_SAMPLE } from '../lib/rubrik';
-import { Lock, Upload, Download, UserPlus, X, Wifi, WifiOff, RefreshCw } from 'lucide-react';
+import { TEMPLATE, templateFor, parseRubrikCsv, buildRubrikCsv, buildRubrikXlsx, IMPORT_SAMPLE } from '../lib/rubrik';
+import { Lock, Upload, Download, FileSpreadsheet, UserPlus, X, Wifi, WifiOff, RefreshCw } from 'lucide-react';
 
 const input = 'w-full px-3 py-2 rounded-lg bg-white border border-slate-200 text-slate-900 text-xs focus:border-teal-600 outline-none';
 const EMPTY = { regNumber: '', name: '', branch: '', tingkat: 0 };
@@ -75,6 +75,20 @@ export default function UktSection() {
   };
 
   const myTemplate = myCandidate ? templateFor(myCandidate) : null;
+  const exportExcel = (list = candidatesList) => {
+    if (!list.length) return showToast('Belum ada peserta untuk diekspor', 'info');
+    const slug = (selectedEvent?.name || '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '')
+      .slice(0, 32);
+    const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' });
+    saveFile(
+      `hasil-ukt${slug ? `-${slug}` : ''}-${today}.xlsx`,
+      buildRubrikXlsx(list),
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    );
+  };
 
   return (
     <div className="space-y-6 py-6">
@@ -94,8 +108,14 @@ export default function UktSection() {
               <Upload className="w-4 h-4" /><span>Impor CSV</span>
             </button>
             <button
+              onClick={() => exportExcel(candidatesList)}
+              className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#053B2F] hover:bg-[#074E3E] text-[#FAF9F6] text-xs font-bold shadow-xs"
+            >
+              <FileSpreadsheet className="w-4 h-4 text-[#E0A12E]" /><span>Ekspor Excel</span>
+            </button>
+            <button
               onClick={() => saveFile(`hasil-ukt-${new Date().toISOString().slice(0, 10)}.csv`, '﻿' + buildRubrikCsv(candidatesList))}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#053B2F] hover:bg-[#074E3E] text-[#FAF9F6] text-xs font-bold"
+              className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#EDF5F2] hover:bg-[#dcebe6] text-[#053B2F] text-xs font-bold"
             >
               <Download className="w-4 h-4" /><span>Ekspor CSV</span>
             </button>
@@ -185,6 +205,7 @@ export default function UktSection() {
           candidates={candidatesList}
           onGrade={handleSetPredikat}
           onDelete={canManageEvents ? handleDeleteCandidate : null}
+          onExportExcel={exportExcel}
           area={selectedEvent.pac}
           isOnline={isOnline}
           offlineCount={offlineQueue.length}

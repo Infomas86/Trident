@@ -250,58 +250,123 @@ export default function VisiMisiSection() {
               {heroData?.subtitle || 'Evaluasi kenaikan tingkat resmi Pagar Nusa Cabang Kota Batam berbasis rubrik terpadu.'}
             </p>
             <div className="flex flex-wrap items-center gap-2.5 pt-1">
-              <button
-                onClick={() => navigateToTab('ukt')}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#E0A12E] hover:bg-[#D19022] text-[#053B2F] font-extrabold text-xs sm:text-sm shadow-md transition active:scale-95"
-              >
-                <span>Buka Penilaian</span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
-              <button
-                onClick={() => navigateToTab('berita')}
-                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-white/12 hover:bg-white/20 backdrop-blur-md text-white font-bold text-xs sm:text-sm transition"
-              >
-                <span>Kabar Batam</span>
-              </button>
+              {currentUser ? (
+                <>
+                  <button
+                    onClick={() => navigateToTab('ukt')}
+                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#E0A12E] hover:bg-[#D19022] text-[#053B2F] font-extrabold text-xs sm:text-sm shadow-md transition active:scale-95"
+                  >
+                    <span>Buka Penilaian</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                  <button
+                    onClick={() => navigateToTab('berita')}
+                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-white/12 hover:bg-white/20 backdrop-blur-md text-white font-bold text-xs sm:text-sm transition"
+                  >
+                    <span>Kabar Batam</span>
+                  </button>
+                </>
+              ) : (
+                <button
+                  onClick={() => navigateToTab('berita')}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#E0A12E] hover:bg-[#D19022] text-[#053B2F] font-extrabold text-xs sm:text-sm shadow-md transition active:scale-95"
+                >
+                  <span>Kabar Batam</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              )}
             </div>
           </div>
         </div>
 
-        {/* Asymmetrical Bento Grid */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-          {/* Tall Left Belt Card */}
-          <button
-            type="button"
-            onClick={() => navigateToTab('ukt')}
-            className="row-span-2 lg:col-span-2 rounded-[26px] bg-[#EDF5F2] hover:bg-[#e3f0eb] p-5 text-left flex flex-col justify-between transition active:scale-[0.99] overflow-hidden"
-          >
-            <div>
-              <span className="text-[11px] font-bold uppercase tracking-wider text-[#053B2F]/55">
-                Tingkat Sabuk
-              </span>
-              <h3 className="text-base sm:text-lg font-extrabold text-[#053B2F] leading-snug mt-0.5">
-                {beltTitle}
-              </h3>
-              <p className="text-xs sm:text-sm font-bold text-[#053B2F]/80">{beltStrip}</p>
-            </div>
+        {/* Asymmetrical Bento Grid (logged-in) vs Featured Berita Card (public) */}
+        {currentUser ? (
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+            {/* Tall Left Belt Card */}
+            <button
+              type="button"
+              onClick={() => navigateToTab('ukt')}
+              className="row-span-2 lg:col-span-2 rounded-[26px] bg-[#EDF5F2] hover:bg-[#e3f0eb] p-5 text-left flex flex-col justify-between transition active:scale-[0.99] overflow-hidden"
+            >
+              <div>
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#053B2F]/55">
+                  Tingkat Sabuk
+                </span>
+                <h3 className="text-base sm:text-lg font-extrabold text-[#053B2F] leading-snug mt-0.5">
+                  {beltTitle}
+                </h3>
+                <p className="text-xs sm:text-sm font-bold text-[#053B2F]/80">{beltStrip}</p>
+              </div>
 
-            <svg viewBox="0 0 220 96" className="w-full max-w-[190px] sm:max-w-[220px] mx-auto mt-3" aria-hidden="true">
-              <path d="M55 64 L28 92 L58 92 L80 68 Z" fill="#1B6A49" />
-              <path d="M165 64 L192 92 L162 92 L140 68 Z" fill="#145338" />
-              <polygon points="155,77 163,87 181,87 173,77" fill={beltStripHex} />
-              <rect x="20" y="24" width="180" height="36" rx="18" fill="#166041" />
-              <rect x="20" y="38" width="180" height="8" fill="#0A3A27" opacity="0.3" />
-              <rect x="88" y="18" width="44" height="48" rx="14" fill="#1B6A49" stroke="#0C3D28" strokeWidth="2" />
-              <line x1="94" y1="31" x2="126" y2="31" stroke="#0C3D28" strokeWidth="2" opacity="0.4" />
-              <line x1="94" y1="53" x2="126" y2="53" stroke="#0C3D28" strokeWidth="2" opacity="0.4" />
-            </svg>
-          </button>
+              <svg viewBox="0 0 220 96" className="w-full max-w-[190px] sm:max-w-[220px] mx-auto mt-3" aria-hidden="true">
+                <path d="M55 64 L28 92 L58 92 L80 68 Z" fill="#1B6A49" />
+                <path d="M165 64 L192 92 L162 92 L140 68 Z" fill="#145338" />
+                <polygon points="155,77 163,87 181,87 173,77" fill={beltStripHex} />
+                <rect x="20" y="24" width="180" height="36" rx="18" fill="#166041" />
+                <rect x="20" y="38" width="180" height="8" fill="#0A3A27" opacity="0.3" />
+                <rect x="88" y="18" width="44" height="48" rx="14" fill="#1B6A49" stroke="#0C3D28" strokeWidth="2" />
+                <line x1="94" y1="31" x2="126" y2="31" stroke="#0C3D28" strokeWidth="2" opacity="0.4" />
+                <line x1="94" y1="53" x2="126" y2="53" stroke="#0C3D28" strokeWidth="2" opacity="0.4" />
+              </svg>
+            </button>
 
-          {/* Right Top News Card */}
+            {/* Right Top News Card */}
+            <button
+              type="button"
+              onClick={() => navigateToTab('berita')}
+              className="lg:col-span-2 rounded-[24px] overflow-hidden relative min-h-[126px] sm:min-h-[140px] bg-[#053B2F] text-white p-4 text-left flex flex-col justify-end group transition active:scale-[0.99]"
+            >
+              <img
+                src={latestNews?.image || heroImg}
+                alt={latestNews?.title || 'Berita Terbaru'}
+                className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 opacity-75"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#053B2F] via-[#053B2F]/45 to-transparent" />
+              <div className="relative z-10">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#E0A12E]">Berita Terbaru</span>
+                <p className="text-xs sm:text-sm font-extrabold leading-snug line-clamp-2 mt-0.5">
+                  {latestNews?.title || 'Warta & Pengumuman Pagar Nusa Kota Batam'}
+                </p>
+              </div>
+            </button>
+
+            {/* Right Bottom Donation Arc Gauge Card */}
+            <button
+              type="button"
+              onClick={() => navigateToTab('donasi')}
+              className="lg:col-span-2 rounded-[24px] bg-[#F6EFE0] hover:bg-[#f0e6d0] p-4 flex flex-col items-center justify-between text-center transition active:scale-[0.99]"
+            >
+              <span className="text-xs sm:text-sm font-extrabold text-[#053B2F]">Donasi Sarana</span>
+              <div className="relative w-28 h-16 mt-1 flex items-end justify-center">
+                <svg viewBox="0 0 100 56" className="w-full h-full overflow-visible" aria-hidden="true">
+                  <path
+                    d="M 10 50 A 40 40 0 0 1 90 50"
+                    fill="none"
+                    stroke="rgba(5, 59, 47, 0.12)"
+                    strokeWidth="9"
+                    strokeLinecap="round"
+                  />
+                  <path
+                    d="M 10 50 A 40 40 0 0 1 90 50"
+                    fill="none"
+                    stroke="#E0A12E"
+                    strokeWidth="9"
+                    strokeLinecap="round"
+                    strokeDasharray={arcLen}
+                    strokeDashoffset={arcOffset}
+                  />
+                </svg>
+                <span className="absolute bottom-0 text-sm sm:text-base font-black text-[#053B2F] tabular-nums">
+                  {topCampaign ? `${donPct}%` : 'Bantu'}
+                </span>
+              </div>
+            </button>
+          </div>
+        ) : (
           <button
             type="button"
             onClick={() => navigateToTab('berita')}
-            className="lg:col-span-2 rounded-[24px] overflow-hidden relative min-h-[126px] sm:min-h-[140px] bg-[#053B2F] text-white p-4 text-left flex flex-col justify-end group transition active:scale-[0.99]"
+            className="w-full rounded-[24px] overflow-hidden relative min-h-[140px] sm:min-h-[160px] bg-[#053B2F] text-white p-5 text-left flex flex-col justify-end group transition active:scale-[0.99]"
           >
             <img
               src={latestNews?.image || heroImg}
@@ -311,44 +376,12 @@ export default function VisiMisiSection() {
             <div className="absolute inset-0 bg-gradient-to-t from-[#053B2F] via-[#053B2F]/45 to-transparent" />
             <div className="relative z-10">
               <span className="text-[11px] font-bold uppercase tracking-wider text-[#E0A12E]">Berita Terbaru</span>
-              <p className="text-xs sm:text-sm font-extrabold leading-snug line-clamp-2 mt-0.5">
+              <p className="text-sm sm:text-base font-extrabold leading-snug line-clamp-2 mt-0.5">
                 {latestNews?.title || 'Warta & Pengumuman Pagar Nusa Kota Batam'}
               </p>
             </div>
           </button>
-
-          {/* Right Bottom Donation Arc Gauge Card */}
-          <button
-            type="button"
-            onClick={() => navigateToTab('donasi')}
-            className="lg:col-span-2 rounded-[24px] bg-[#F6EFE0] hover:bg-[#f0e6d0] p-4 flex flex-col items-center justify-between text-center transition active:scale-[0.99]"
-          >
-            <span className="text-xs sm:text-sm font-extrabold text-[#053B2F]">Donasi Sarana</span>
-            <div className="relative w-28 h-16 mt-1 flex items-end justify-center">
-              <svg viewBox="0 0 100 56" className="w-full h-full overflow-visible" aria-hidden="true">
-                <path
-                  d="M 10 50 A 40 40 0 0 1 90 50"
-                  fill="none"
-                  stroke="rgba(5, 59, 47, 0.12)"
-                  strokeWidth="9"
-                  strokeLinecap="round"
-                />
-                <path
-                  d="M 10 50 A 40 40 0 0 1 90 50"
-                  fill="none"
-                  stroke="#E0A12E"
-                  strokeWidth="9"
-                  strokeLinecap="round"
-                  strokeDasharray={arcLen}
-                  strokeDashoffset={arcOffset}
-                />
-              </svg>
-              <span className="absolute bottom-0 text-sm sm:text-base font-black text-[#053B2F] tabular-nums">
-                {topCampaign ? `${donPct}%` : 'Bantu'}
-              </span>
-            </div>
-          </button>
-        </div>
+        )}
       </section>
 
       {/* Real-time Statistics Counter (Borderless Tonal Bento) */}

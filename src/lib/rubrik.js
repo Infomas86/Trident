@@ -1,6 +1,7 @@
 // Rubrik penilaian UKT resmi: materi berbeda per tingkat, predikat huruf per materi (tanpa angka).
 // Murni (tanpa React/DOM) agar bisa diuji. Isi materi disalin dari lembar nilai resmi PAC.
 import { splitCsv } from './ukt.js';
+import { buildXlsx } from './xlsx.js';
 
 export const GRADES = ['A', 'B', 'C', 'D', 'E'];
 
@@ -109,4 +110,39 @@ export function buildRubrikCsv(candidates) {
     ...['I', 'II', 'III', 'IV'].map((no) => q(c.predikat?.[no] ?? '')),
   ].join(','));
   return [head, ...rows].join('\n');
+}
+
+export function buildRubrikXlsx(candidates, { sheetName = 'Hasil UKT' } = {}) {
+  const columns = [
+    { header: 'No', width: 6, align: 'center' },
+    { header: 'No. Registrasi', width: 18 },
+    { header: 'Nama Peserta', width: 28 },
+    { header: 'Ranting', width: 22 },
+    { header: 'Sabuk Saat Ini', width: 16 },
+    { header: 'Sabuk Target', width: 16 },
+    { header: 'Jenis', width: 13, align: 'center' },
+    { header: 'I (Fisik)', width: 12, align: 'center' },
+    { header: 'II (Teknik Dasar)', width: 17, align: 'center' },
+    { header: 'III (Jurus)', width: 13, align: 'center' },
+    { header: 'IV (Ke-Pagar Nusa-an)', width: 21, align: 'center' },
+    { header: 'Status', width: 12, align: 'center' },
+  ];
+  const rows = candidates.map((c, idx) => {
+    const tpl = templateFor(c);
+    const { done, total } = gradedCount(c);
+    const status =
+      total === 0 ? 'Sabuk?' : done === total ? 'Lengkap' : done > 0 ? `${done}/${total}` : 'Belum';
+    return [
+      idx + 1,
+      c.regNumber ?? '',
+      c.name ?? '',
+      c.branch ?? '',
+      c.currentBelt ?? '',
+      c.targetBelt ?? '',
+      tpl?.jenis ?? 'UKT',
+      ...['I', 'II', 'III', 'IV'].map((no) => c.predikat?.[no] ?? ''),
+      status,
+    ];
+  });
+  return buildXlsx({ sheetName, columns, rows });
 }

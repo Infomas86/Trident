@@ -11,8 +11,8 @@ export class UserError extends Error {}
 
 // Login lewat Edge Function `login`, bukan langsung ke Supabase Auth: ini yang menerapkan
 // kunci 5x-gagal/15-menit per akun secara aman (lihat komentar di fungsi itu). Mengembalikan
-// 'locked' | 'bad_credentials' | 'network_error' saat gagal, atau true saat berhasil (sesi
-// sudah ditaruh di klien lewat supabase.auth.setSession).
+// 'locked' | 'captcha' | 'unconfirmed' | 'bad_credentials' | 'network_error' saat gagal,
+// atau true saat berhasil (sesi sudah ditaruh di klien lewat supabase.auth.setSession).
 export async function signIn(email, password) {
   let res;
   try {
@@ -26,7 +26,8 @@ export async function signIn(email, password) {
   }
   if (res.status === 429) return 'locked';
   const body = await res.json().catch(() => ({}));
-  if (!res.ok) return 'bad_credentials';
+  if (body.error_code === 'captcha_failed') return 'captcha';
+  if (!res.ok) return body.error_code === 'email_not_confirmed' ? 'unconfirmed' : 'bad_credentials';
   const { error } = await supabase.auth.setSession({ access_token: body.access_token, refresh_token: body.refresh_token });
   return error ? 'bad_credentials' : true;
 }
@@ -53,13 +54,16 @@ export async function getProfile(userId) {
 // --- Daftar mandiri ---
 // Self sign-up always creates an 'anggota' profile (DB trigger); the name travels as metadata.
 export async function signUp(email, password, fullName, regCode) {
-  // Hanya anggota yang punya kode pendaftaran dari admin yang boleh daftar.
-  const { data: valid } = await supabase.rpc('registration_code_valid', { p_code: regCode });
-  if (!valid) throw new UserError('Kode pendaftaran salah atau tidak aktif. Minta kode ke admin perguruan.');
-  const { data, error } = await supabase.auth.signUp({ email, password, options: { data: { full_name: fullName, reg_code: regCode } } });
+  // Kode pendaftaran diperiksa trigger di database saat akun dibuat (tidak ada pemeriksaan publik terpisah).
+  const { data, error } = await supabase.auth.signUp({
+    email,
+    password,
+    options: { data: { full_name: fullName, reg_code: regCode } },
+  });
   if (error) {
     if (/registered|exists/i.test(error.message)) throw new UserError('Email sudah terdaftar, silakan masuk');
     if (/password/i.test(error.message)) throw new UserError('Kata sandi terlalu lemah (minimal 8 karakter)');
+    if (/captcha/i.test(error.message)) throw new UserError('CAPTCHA masih aktif di Supabase Auth. Matikan di Dashboard Supabase.');
     if (/Database error|KODE_PENDAFTARAN/i.test(error.message)) throw new UserError('Kode pendaftaran salah atau tidak aktif. Minta kode ke admin perguruan.');
     throw error;
   }
@@ -73,6 +77,14 @@ export const createRegCode = async ({ code, pac, label }) =>
   hit(supabase.from('registration_codes').insert({ code: code.trim().toUpperCase(), pac: pac?.trim() || null, label: label?.trim() || null }), 'code');
 export const setRegCodeActive = async (code, active) =>
   hit(supabase.from('registration_codes').update({ active }).eq('code', code), 'code');
+export const updateRegCode = async (code, { label, pac }) =>
+  hit(
+    supabase
+      .from('registration_codes')
+      .update({ label: label?.trim() || null, pac: pac?.trim() || null })
+      .eq('code', code),
+    'code',
+  );
 export const deleteRegCode = async (code) => hit(supabase.from('registration_codes').delete().eq('code', code), 'code');
 
 // --- Berita ---
