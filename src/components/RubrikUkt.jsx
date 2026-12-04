@@ -45,7 +45,7 @@ function Progress({ c }) {
 }
 
 // Penilaian UKT model rubrik: Master-Detail Athletic Editorial (tombol lingkaran A-E + progress ring + tonal surfaces).
-export default function RubrikUkt({ candidates, onGrade, onDelete, onExportExcel, area, isOnline = true, offlineCount = 0 }) {
+export default function RubrikUkt({ candidates, onGrade, onDelete, onExportExcel, area, isOnline = true, offlineCount = 0, currentUserId = null }) {
   const [view, setView] = useState('input'); // 'input' | 'hasil'
   const [filter, setFilter] = useState('all');
   const [q, setQ] = useState('');
@@ -70,6 +70,21 @@ export default function RubrikUkt({ candidates, onGrade, onDelete, onExportExcel
   const openParticipant = (id) => {
     setSelectedId(id);
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleGradeTap = (m, g) => {
+    if (!active) return;
+    const val = active.c.predikat?.[m.no];
+    const next = val === g ? null : g;
+    const gradedByOther = Boolean(val && active.c.examinerId && currentUserId && active.c.examinerId !== currentUserId);
+    if (gradedByOther) {
+      const who = active.c.examinerName || 'penguji lain';
+      const msg = next
+        ? `Materi ${m.no} (${m.judul}) sudah dinilai "${val}" oleh ${who}. Yakin ingin menimpa menjadi "${next}"?`
+        : `Materi ${m.no} (${m.judul}) sudah dinilai "${val}" oleh ${who}. Yakin ingin menghapus nilai ini?`;
+      if (!window.confirm(msg)) return;
+    }
+    onGrade(active.c.id, m.no, next);
   };
 
   const goNext = () => {
@@ -225,7 +240,9 @@ export default function RubrikUkt({ candidates, onGrade, onDelete, onExportExcel
                     <span className="min-w-0 flex-1">
                       <span className="block text-sm font-extrabold text-[#053B2F] truncate">{c.name}</span>
                       <span className="block text-xs text-[#053B2F]/60 truncate">
-                        {[c.branch || c.regNumber, ti >= 0 ? TEMPLATE[ti].ke : null].filter(Boolean).join(' · ')}
+                        {[c.branch || c.regNumber, ti >= 0 ? TEMPLATE[ti].ke : null, gradedCount(c).done > 0 && c.examinerName ? `Dinilai ${c.examinerName}` : null]
+                          .filter(Boolean)
+                          .join(' · ')}
                       </span>
                     </span>
                     <Progress c={c} />
@@ -282,6 +299,18 @@ export default function RubrikUkt({ candidates, onGrade, onDelete, onExportExcel
                       <p className="text-xs text-[#053B2F]/65 font-medium truncate">
                         {[active.c.branch, active.c.regNumber].filter(Boolean).join(' · ')}
                       </p>
+                      {activeProgress.done > 0 && active.c.examinerName && (() => {
+                        const gradedByOther = Boolean(active.c.examinerId && currentUserId && active.c.examinerId !== currentUserId);
+                        return (
+                          <span
+                            className={`mt-1 inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
+                              gradedByOther ? 'bg-[#E0A12E]/25 text-[#5C3D00]' : 'bg-[#053B2F]/10 text-[#053B2F]/80'
+                            }`}
+                          >
+                            {gradedByOther ? `Sudah dinilai oleh ${active.c.examinerName}` : `Dinilai oleh ${active.c.examinerName}`}
+                          </span>
+                        );
+                      })()}
                     </div>
                   </div>
 
@@ -375,7 +404,7 @@ export default function RubrikUkt({ candidates, onGrade, onDelete, onExportExcel
                             <button
                               key={g}
                               type="button"
-                              onClick={() => onGrade(active.c.id, m.no, val === g ? null : g)}
+                              onClick={() => handleGradeTap(m, g)}
                               aria-pressed={val === g}
                               className={`w-11 h-11 sm:w-12 sm:h-12 rounded-full text-sm font-extrabold transition-all duration-150 active:scale-90 ${
                                 val === g

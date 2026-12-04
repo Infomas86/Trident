@@ -20,7 +20,7 @@ const saveFile = (name, text, type = 'text/csv;charset=utf-8') => {
 
 export default function UktSection() {
   const {
-    role, ROLES, candidatesList, myCandidate, selectedEvent, canManageEvents,
+    role, ROLES, currentUser, candidatesList, myCandidate, selectedEvent, canManageEvents,
     isOnline, offlineQueue, syncNow, discardQueued,
     handleSetPredikat, handleImportParticipants, handleDeleteCandidate, setIsLoginModalOpen, showToast,
   } = useApp();
@@ -209,6 +209,7 @@ export default function UktSection() {
           area={selectedEvent.pac}
           isOnline={isOnline}
           offlineCount={offlineQueue.length}
+          currentUserId={currentUser?.id ?? null}
         />
       ) : myCandidate && myTemplate ? (
         <div className="space-y-3">

@@ -250,7 +250,7 @@ const STRUCT_KEYS = ['pp', 'pw', 'pc', 'pac', 'pr', 'par'];
 // Hanya kolom yang dipakai fromCandidateRow (bukan select('*')).
 const CANDIDATE_COLS = [
   'id', 'reg_number', 'name', 'branch', 'current_belt', 'target_belt', 'photo_url', 'user_id', ...POS_KEYS,
-  'sub_scores', 'final_score', 'examiner_notes', 'examiner_name', 'exam_date', 'predikat', 'updated_at',
+  'sub_scores', 'final_score', 'examiner_notes', 'examiner_id', 'examiner_name', 'exam_date', 'predikat', 'updated_at',
   ...STRUCT_KEYS.map((k) => `struct_${k}`),
 ].join(',');
 const DEFAULT_PHOTO = 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=400&q=80';
@@ -267,6 +267,7 @@ const fromCandidateRow = (r) => ({
   posScores: Object.fromEntries(POS_KEYS.map((k) => [k, { score: Number(r[k]), sub: r.sub_scores?.[k] ?? {} }])),
   finalScore: Number(r.final_score),
   examinerNotes: r.examiner_notes ?? '',
+  examinerId: r.examiner_id ?? null,
   examinerName: r.examiner_name,
   dateExam: r.exam_date ? fmtDate(r.exam_date) : null,
   structure: Object.fromEntries(STRUCT_KEYS.map((k) => [k, r[`struct_${k}`] ?? ''])),
