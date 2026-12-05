@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Award, ArrowRight } from 'lucide-react';
+import { Award, ArrowRight, Lock } from 'lucide-react';
 import { BELT_LEVELS, parseBeltInfo } from '../lib/belts';
 
 // Ilustrasi Sabuk Hijau Pagar Nusa dengan strip warna di ujung kanan.
@@ -58,8 +58,8 @@ export function PersonalBeltCard({ belt, onClick, className = '' }) {
   );
 }
 
-// Seksi interaktif 6 Tingkatan Sabuk & Kurikulum UKT (tampil untuk publik & anggota di Beranda).
-export default function BeltLevelsSection({ id = 'tingkatan-sabuk', userBelt = '' }) {
+// Seksi interaktif 6 Tingkatan Sabuk & Kurikulum UKT (jenjang sabuk publik; rincian materi khusus login).
+export default function BeltLevelsSection({ id = 'tingkatan-sabuk', userBelt = '', isLoggedIn = false, onRequireLogin = null }) {
   const userInfo = userBelt ? parseBeltInfo(userBelt) : null;
   const [activeIdx, setActiveIdx] = useState(userInfo ? userInfo.idx : 1); // default Strip Kuning
   const current = BELT_LEVELS[activeIdx] ?? BELT_LEVELS[1];
@@ -151,27 +151,54 @@ export default function BeltLevelsSection({ id = 'tingkatan-sabuk', userBelt = '
             </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            {current.materi.map((m, idx) => (
-              <div
-                key={m.no}
-                className={`rounded-2xl p-3.5 ${idx % 2 === 0 ? 'bg-[#EDF5F2]/80' : 'bg-[#F6EFE0]/80'}`}
-              >
-                <div className="text-xs font-extrabold text-[#053B2F]">
-                  {m.no}. {m.judul}
+          {isLoggedIn ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              {current.materi.map((m, idx) => (
+                <div
+                  key={m.no}
+                  className={`rounded-2xl p-3.5 ${idx % 2 === 0 ? 'bg-[#EDF5F2]/80' : 'bg-[#F6EFE0]/80'}`}
+                >
+                  <div className="text-xs font-extrabold text-[#053B2F]">
+                    {m.no}. {m.judul}
+                  </div>
+                  {m.sub.length > 0 ? (
+                    <p className="text-[11px] text-[#053B2F]/70 mt-1 leading-relaxed">
+                      {m.sub.join(' · ')}
+                    </p>
+                  ) : (
+                    <p className="text-[11px] text-[#053B2F]/60 mt-1">
+                      Evaluasi langsung oleh tim penguji UKT.
+                    </p>
+                  )}
                 </div>
-                {m.sub.length > 0 ? (
-                  <p className="text-[11px] text-[#053B2F]/70 mt-1 leading-relaxed">
-                    {m.sub.join(' · ')}
+              ))}
+            </div>
+          ) : (
+            <div className="rounded-2xl p-5 bg-[#FAF9F6] border border-dashed border-[#053B2F]/20 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+              <div className="flex items-start gap-3">
+                <div className="w-10 h-10 rounded-full bg-[#F6EFE0] text-[#C28317] flex items-center justify-center shrink-0">
+                  <Lock className="w-4 h-4" />
+                </div>
+                <div>
+                  <div className="text-xs sm:text-sm font-extrabold text-[#053B2F]">
+                    Rincian Materi Khusus Anggota
+                  </div>
+                  <p className="text-xs text-[#053B2F]/65 mt-0.5 leading-relaxed">
+                    Masuk terlebih dahulu untuk melihat daftar materi Fisik, Teknik Dasar, Jurus, dan Ke-Pagar Nusa-an pada tingkatan {current.name}.
                   </p>
-                ) : (
-                  <p className="text-[11px] text-[#053B2F]/60 mt-1">
-                    Evaluasi langsung oleh tim penguji UKT.
-                  </p>
-                )}
+                </div>
               </div>
-            ))}
-          </div>
+              {onRequireLogin && (
+                <button
+                  type="button"
+                  onClick={onRequireLogin}
+                  className="shrink-0 px-4 py-2 rounded-full bg-[#E0A12E] hover:bg-[#D19022] text-[#053B2F] text-xs font-extrabold shadow-xs transition active:scale-95"
+                >
+                  Masuk
+                </button>
+              )}
+            </div>
+          )}
         </div>
       </div>
     </section>
