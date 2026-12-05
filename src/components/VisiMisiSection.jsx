@@ -53,7 +53,6 @@ export default function VisiMisiSection() {
     isStaff,
     isAdmin,
     navigateToTab,
-    setIsLoginModalOpen,
   } = useApp();
 
   // Active Tier in Hierarchy diagram
@@ -513,7 +512,6 @@ export default function VisiMisiSection() {
         id="tingkatan-sabuk"
         userBelt={currentUser?.belt}
         isLoggedIn={Boolean(currentUser)}
-        onRequireLogin={() => setIsLoginModalOpen(true)}
       />
 
       {/* BAGAN STRUKTURAL ORGANISASI (6 TINGKATAN) */}

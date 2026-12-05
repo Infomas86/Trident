@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Award, ArrowRight, Lock } from 'lucide-react';
+import { Award, ArrowRight } from 'lucide-react';
 import { BELT_LEVELS, parseBeltInfo } from '../lib/belts';
 
 // Ilustrasi Sabuk Hijau Pagar Nusa dengan strip warna di ujung kanan.
@@ -58,8 +58,8 @@ export function PersonalBeltCard({ belt, onClick, className = '' }) {
   );
 }
 
-// Seksi interaktif 6 Tingkatan Sabuk & Kurikulum UKT (jenjang sabuk publik; rincian materi khusus login).
-export default function BeltLevelsSection({ id = 'tingkatan-sabuk', userBelt = '', isLoggedIn = false, onRequireLogin = null }) {
+// Seksi interaktif 6 Tingkatan Sabuk (publik hanya melihat sabuk; panel materi hanya tampil saat login).
+export default function BeltLevelsSection({ id = 'tingkatan-sabuk', userBelt = '', isLoggedIn = false }) {
   const userInfo = userBelt ? parseBeltInfo(userBelt) : null;
   const [activeIdx, setActiveIdx] = useState(userInfo ? userInfo.idx : 1); // default Strip Kuning
   const current = BELT_LEVELS[activeIdx] ?? BELT_LEVELS[1];
@@ -73,7 +73,7 @@ export default function BeltLevelsSection({ id = 'tingkatan-sabuk', userBelt = '
             <span>Kurikulum Resmi</span>
           </span>
           <h2 className="text-xl sm:text-2xl font-extrabold text-[#053B2F] tracking-tight mt-0.5">
-            Tingkatan Sabuk &amp; Materi UKT
+            {isLoggedIn ? 'Tingkatan Sabuk & Materi UKT' : 'Tingkatan Sabuk'}
           </h2>
           <p className="text-xs sm:text-sm text-[#053B2F]/65 mt-0.5">
             Jenjang resmi Sabuk Hijau Pagar Nusa dari Strip Putih hingga Pendadaran Strip Hitam.
@@ -115,9 +115,9 @@ export default function BeltLevelsSection({ id = 'tingkatan-sabuk', userBelt = '
         })}
       </div>
 
-      {/* Kartu Visual Sabuk + Daftar Materi Resmi */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-        <div className="lg:col-span-5 rounded-[26px] p-5 sm:p-6 bg-[#EDF5F2] text-[#053B2F] flex flex-col justify-between space-y-4">
+      {/* Kartu Visual Sabuk (+ Panel Materi Resmi hanya saat login) */}
+      <div className={isLoggedIn ? 'grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch' : 'max-w-md'}>
+        <div className={`${isLoggedIn ? 'lg:col-span-5' : ''} rounded-[26px] p-5 sm:p-6 bg-[#EDF5F2] text-[#053B2F] flex flex-col justify-between space-y-4`}>
           <div className="flex items-start justify-between gap-2">
             <div>
               <span className="text-[11px] font-bold uppercase tracking-wider text-[#053B2F]/55">
@@ -141,17 +141,17 @@ export default function BeltLevelsSection({ id = 'tingkatan-sabuk', userBelt = '
           </div>
         </div>
 
-        <div className="lg:col-span-7 trident-card rounded-[26px] p-5 sm:p-6 flex flex-col justify-between space-y-4">
-          <div>
-            <span className="text-[11px] font-bold uppercase tracking-wider text-[#C28317]">
-              Materi &amp; Syarat Kenaikan
-            </span>
-            <p className="text-xs sm:text-sm text-[#053B2F]/75 mt-1 leading-relaxed">
-              {current.desc}
-            </p>
-          </div>
+        {isLoggedIn && (
+          <div className="lg:col-span-7 trident-card rounded-[26px] p-5 sm:p-6 flex flex-col justify-between space-y-4">
+            <div>
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#C28317]">
+                Materi &amp; Syarat Kenaikan
+              </span>
+              <p className="text-xs sm:text-sm text-[#053B2F]/75 mt-1 leading-relaxed">
+                {current.desc}
+              </p>
+            </div>
 
-          {isLoggedIn ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               {current.materi.map((m, idx) => (
                 <div
@@ -173,33 +173,8 @@ export default function BeltLevelsSection({ id = 'tingkatan-sabuk', userBelt = '
                 </div>
               ))}
             </div>
-          ) : (
-            <div className="rounded-2xl p-5 bg-[#FAF9F6] border border-dashed border-[#053B2F]/20 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-              <div className="flex items-start gap-3">
-                <div className="w-10 h-10 rounded-full bg-[#F6EFE0] text-[#C28317] flex items-center justify-center shrink-0">
-                  <Lock className="w-4 h-4" />
-                </div>
-                <div>
-                  <div className="text-xs sm:text-sm font-extrabold text-[#053B2F]">
-                    Rincian Materi Khusus Anggota
-                  </div>
-                  <p className="text-xs text-[#053B2F]/65 mt-0.5 leading-relaxed">
-                    Masuk terlebih dahulu untuk melihat daftar materi Fisik, Teknik Dasar, Jurus, dan Ke-Pagar Nusa-an pada tingkatan {current.name}.
-                  </p>
-                </div>
-              </div>
-              {onRequireLogin && (
-                <button
-                  type="button"
-                  onClick={onRequireLogin}
-                  className="shrink-0 px-4 py-2 rounded-full bg-[#E0A12E] hover:bg-[#D19022] text-[#053B2F] text-xs font-extrabold shadow-xs transition active:scale-95"
-                >
-                  Masuk
-                </button>
-              )}
-            </div>
-          )}
-        </div>
+          </div>
+        )}
       </div>
     </section>
   );
