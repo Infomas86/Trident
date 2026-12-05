@@ -5,6 +5,7 @@ import { waNumber } from '../lib/phone';
 import OfficialsSection from './OfficialsSection';
 import UnitNavigator from './UnitNavigator';
 import BerandaMobile from './BerandaMobile';
+import BeltLevelsSection, { PersonalBeltCard } from './BeltLevelsSection';
 import { isTabEnabled } from '../config';
 import {
   Shield,
@@ -58,6 +59,7 @@ export default function VisiMisiSection() {
     handleUpdatePillar,
     handleAddPillar,
     handleDeletePillar,
+    currentUser,
     isStaff,
     isAdmin,
     navigateToTab,
@@ -205,6 +207,17 @@ export default function VisiMisiSection() {
       
       {/* HP: beranda ringkas; layar lebar: hero besar di bawah */}
       <BerandaMobile heroData={heroData} onEditHero={() => { setHeroForm({ ...heroData }); setIsEditingHero(true); }} />
+
+      {/* Kartu status sabuk pribadi saat login */}
+      {currentUser && (
+        <section>
+          <PersonalBeltCard
+            belt={currentUser.belt}
+            onClick={() => document.getElementById('tingkatan-sabuk')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+            className="w-full max-w-md border border-teal-200/70 shadow-sm"
+          />
+        </section>
+      )}
 
       {/* Hero Grandeur Header */}
       <section className="hidden lg:block relative overflow-hidden rounded-3xl bg-gradient-to-b from-teal-50 via-slate-100 to-white border border-teal-200 p-8 sm:p-12 shadow-2xl">
@@ -414,6 +427,9 @@ export default function VisiMisiSection() {
           })}
         </div>
       </section>
+
+      {/* TINGKATAN SABUK & KURIKULUM UKT */}
+      <BeltLevelsSection id="tingkatan-sabuk" userBelt={currentUser?.belt} />
 
       {/* ========================================================================= */}
       {/* BAGAN STRUKTURAL ORGANISASI RESMI ORGANISASI (6 TINGKATAN)                */}
