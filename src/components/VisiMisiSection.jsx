@@ -4,6 +4,7 @@ import { ORGANIZATIONAL_HIERARCHY } from '../data/static';
 import { waNumber } from '../lib/phone';
 import heroImg from '../assets/hero.png';
 import UnitNavigator from './UnitNavigator';
+import BeltLevelsSection, { PersonalBeltCard } from './BeltLevelsSection';
 import {
   Shield,
   Zap,
@@ -200,25 +201,6 @@ export default function VisiMisiSection() {
   const arcLen = 125.6;
   const arcOffset = arcLen - (arcLen * donPct) / 100;
 
-  const userBelt = currentUser?.belt || 'Sabuk Hijau • Strip Kuning';
-  const [beltTitle, beltStrip] = userBelt.includes('•')
-    ? userBelt.split('•').map((s) => s.trim())
-    : userBelt.includes('Strip')
-    ? ['Sabuk Hijau', `Strip ${userBelt.split('Strip')[1]?.trim() || 'Putih'}`]
-    : [userBelt, 'Kurikulum Pagar Nusa'];
-  const beltLower = userBelt.toLowerCase();
-  const beltStripHex = beltLower.includes('hitam')
-    ? '#18181b'
-    : beltLower.includes('cokelat') || beltLower.includes('coklat')
-    ? '#7B4A2E'
-    : beltLower.includes('biru')
-    ? '#1E5BD8'
-    : beltLower.includes('merah')
-    ? '#D32F2F'
-    : beltLower.includes('putih')
-    ? '#FFFFFF'
-    : '#E0A12E';
-
   return (
     <div className="space-y-12 sm:space-y-16 py-4 sm:py-6">
 
@@ -292,32 +274,11 @@ export default function VisiMisiSection() {
         {currentUser ? (
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
             {/* Tall Left Belt Card */}
-            <button
-              type="button"
-              onClick={() => navigateToTab('ukt')}
-              className="row-span-2 lg:col-span-2 rounded-[26px] bg-[#EDF5F2] hover:bg-[#e3f0eb] p-5 text-left flex flex-col justify-between transition active:scale-[0.99] overflow-hidden"
-            >
-              <div>
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[#053B2F]/55">
-                  Tingkat Sabuk
-                </span>
-                <h3 className="text-base sm:text-lg font-extrabold text-[#053B2F] leading-snug mt-0.5">
-                  {beltTitle}
-                </h3>
-                <p className="text-xs sm:text-sm font-bold text-[#053B2F]/80">{beltStrip}</p>
-              </div>
-
-              <svg viewBox="0 0 220 96" className="w-full max-w-[190px] sm:max-w-[220px] mx-auto mt-3" aria-hidden="true">
-                <path d="M55 64 L28 92 L58 92 L80 68 Z" fill="#1B6A49" />
-                <path d="M165 64 L192 92 L162 92 L140 68 Z" fill="#145338" />
-                <polygon points="155,77 163,87 181,87 173,77" fill={beltStripHex} />
-                <rect x="20" y="24" width="180" height="36" rx="18" fill="#166041" />
-                <rect x="20" y="38" width="180" height="8" fill="#0A3A27" opacity="0.3" />
-                <rect x="88" y="18" width="44" height="48" rx="14" fill="#1B6A49" stroke="#0C3D28" strokeWidth="2" />
-                <line x1="94" y1="31" x2="126" y2="31" stroke="#0C3D28" strokeWidth="2" opacity="0.4" />
-                <line x1="94" y1="53" x2="126" y2="53" stroke="#0C3D28" strokeWidth="2" opacity="0.4" />
-              </svg>
-            </button>
+            <PersonalBeltCard
+              belt={currentUser?.belt}
+              onClick={() => document.getElementById('tingkatan-sabuk')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+              className="row-span-2 lg:col-span-2"
+            />
 
             {/* Right Top News Card */}
             <button
@@ -545,6 +506,9 @@ export default function VisiMisiSection() {
           })}
         </div>
       </section>
+
+      {/* TINGKATAN SABUK & KURIKULUM UKT */}
+      <BeltLevelsSection id="tingkatan-sabuk" userBelt={currentUser?.belt} />
 
       {/* BAGAN STRUKTURAL ORGANISASI (6 TINGKATAN) */}
       <section className="space-y-5">
