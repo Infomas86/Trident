@@ -63,7 +63,6 @@ export default function VisiMisiSection() {
     isStaff,
     isAdmin,
     navigateToTab,
-    openLogin,
   } = useApp();
 
   // Active Tier in Hierarchy diagram
@@ -434,7 +433,6 @@ export default function VisiMisiSection() {
         id="tingkatan-sabuk"
         userBelt={currentUser?.belt}
         isLoggedIn={Boolean(currentUser)}
-        onRequireLogin={() => openLogin('login')}
       />
 
       {/* ========================================================================= */}
