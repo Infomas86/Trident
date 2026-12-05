@@ -24,3 +24,8 @@ dist-ssr
 *.sw?
 backups/
 supabase/.temp/
+
+# Android release signing secrets
+*.jks
+*.keystore
+android/keystore.properties
