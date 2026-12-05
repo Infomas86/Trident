@@ -55,8 +55,9 @@ export default function VisiMisiSection() {
     navigateToTab,
   } = useApp();
 
-  // Active Tier in Hierarchy diagram
+  // Active Tier in Hierarchy diagram & Tentang Pagar Nusa tab (Opsi A compact Beranda)
   const [activeTierLevel, setActiveTierLevel] = useState(6); // Default to PAR (Tempat Latihan)
+  const [aboutTab, setAboutTab] = useState('visi'); // 'visi' | 'struktur' | 'sejarah'
 
   // Edit Stats Modal
   const [isEditingStats, setIsEditingStats] = useState(false);
@@ -431,190 +432,12 @@ export default function VisiMisiSection() {
         </div>
       </section>
 
-      {/* 4 Pilar Visi & Misi (Borderless Tonal Grid) */}
-      <section className="space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-          <div>
-            <span className="text-xs font-bold uppercase tracking-wider text-[#C28317]">Fondasi Nilai Luhur</span>
-            <h2 className="text-xl sm:text-2xl font-extrabold text-[#053B2F] tracking-tight mt-0.5">
-              Pilar Visi &amp; Misi
-            </h2>
-          </div>
-
-          {isAdmin && (
-            <button
-              onClick={() => setIsAddPillarOpen(true)}
-              className="self-start sm:self-auto flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#E0A12E] hover:bg-[#D19022] text-[#053B2F] text-xs font-extrabold shadow-xs transition-all shrink-0"
-            >
-              <Plus className="w-4 h-4" />
-              <span>Tambah Pilar</span>
-            </button>
-          )}
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-          {pillars.map((pillar, idx) => {
-            const Icon = getPillarIcon(pillar.icon);
-            const surface = idx % 2 === 0 ? 'bg-[#EDF5F2]' : 'bg-[#F6EFE0]';
-            return (
-              <div
-                key={pillar.id}
-                className={`rounded-[24px] p-5 ${surface} transition-all duration-200 flex flex-col justify-between`}
-              >
-                <div>
-                  <div className="flex items-center justify-between mb-4">
-                    <div className="w-11 h-11 rounded-2xl bg-[#053B2F] text-[#E0A12E] flex items-center justify-center shadow-xs">
-                      <Icon className="w-5 h-5" />
-                    </div>
-
-                    {isAdmin && (
-                      <div className="flex items-center gap-1">
-                        <button
-                          onClick={() => setEditingPillar({ ...pillar })}
-                          className="p-1.5 rounded-full bg-white/80 hover:bg-white text-[#053B2F] transition-colors"
-                          title="Edit Pilar Ini"
-                        >
-                          <Edit3 className="w-3.5 h-3.5" />
-                        </button>
-                        {pillars.length > 1 && (
-                          <button
-                            onClick={() => confirm(`Hapus pilar "${pillar.title}"?`) && handleDeletePillar(pillar.id)}
-                            className="p-1.5 rounded-full bg-white/80 hover:bg-rose-50 text-rose-600 transition-colors"
-                            title="Hapus Pilar"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        )}
-                      </div>
-                    )}
-                  </div>
-
-                  <h3 className="text-base font-extrabold text-[#053B2F] leading-snug">
-                    {pillar.title}
-                  </h3>
-                  <p className="text-xs text-[#053B2F]/75 mt-2 leading-relaxed">
-                    {pillar.desc}
-                  </p>
-                </div>
-
-                <div className="mt-4 pt-3 border-t border-[#053B2F]/10 flex items-center justify-between text-[11px] text-[#053B2F]/60 font-semibold">
-                  <span>Pilar #{idx + 1}</span>
-                  <span>Pagar Nusa</span>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </section>
-
       {/* TINGKATAN SABUK & KURIKULUM UKT */}
       <BeltLevelsSection
         id="tingkatan-sabuk"
         userBelt={currentUser?.belt}
         isLoggedIn={Boolean(currentUser)}
       />
-
-      {/* BAGAN STRUKTURAL ORGANISASI (6 TINGKATAN) */}
-      <section className="space-y-5">
-        <div className="space-y-1">
-          <div className="inline-flex items-center gap-1.5 text-[#C28317] text-xs font-bold uppercase tracking-wider">
-            <Network className="w-3.5 h-3.5" />
-            <span>Hierarki Organisasi</span>
-          </div>
-          <h2 className="text-xl sm:text-2xl font-extrabold text-[#053B2F] tracking-tight">
-            Struktur Pusat hingga Tempat Latihan
-          </h2>
-        </div>
-
-        {/* Horizontal scrollable pill strip on mobile, 6-col on lg */}
-        <div className="flex lg:grid lg:grid-cols-6 gap-2.5 overflow-x-auto no-scrollbar pb-1">
-          {ORGANIZATIONAL_HIERARCHY.map((tier) => {
-            const isSelected = activeTierLevel === tier.level;
-            return (
-              <button
-                key={tier.level}
-                onClick={() => setActiveTierLevel(tier.level)}
-                className={`shrink-0 w-36 lg:w-auto text-left p-4 rounded-[22px] transition-all flex flex-col justify-between ${
-                  isSelected
-                    ? 'bg-[#053B2F] text-[#FAF9F6] shadow-md'
-                    : 'bg-[#EDF5F2] text-[#053B2F] hover:bg-[#e3f0eb]'
-                }`}
-              >
-                <div>
-                  <div className="flex items-center justify-between mb-2">
-                    <span className={`w-6 h-6 rounded-full text-xs font-black flex items-center justify-center ${
-                      isSelected ? 'bg-[#E0A12E] text-[#053B2F]' : 'bg-white text-[#053B2F]'
-                    }`}>
-                      {tier.level}
-                    </span>
-                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                      isSelected ? 'bg-white/15 text-[#E0A12E]' : 'bg-white/80 text-[#053B2F]/70'
-                    }`}>
-                      {tier.short}
-                    </span>
-                  </div>
-                  <h4 className="text-xs font-extrabold leading-tight">{tier.tier}</h4>
-                  <p className={`text-[11px] mt-0.5 ${isSelected ? 'text-[#EDF5F2]/80' : 'text-[#053B2F]/60'}`}>
-                    {tier.scope}
-                  </p>
-                </div>
-              </button>
-            );
-          })}
-        </div>
-
-        {(() => {
-          const currentTier = ORGANIZATIONAL_HIERARCHY.find((t) => t.level === activeTierLevel) || ORGANIZATIONAL_HIERARCHY[0];
-          return (
-            <div className="trident-card rounded-[26px] p-5 sm:p-7">
-              <div className="flex flex-col md:flex-row md:items-center justify-between gap-5">
-                <div className="space-y-2.5 max-w-2xl">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="px-3 py-1 rounded-full bg-[#053B2F] text-[#E0A12E] text-xs font-extrabold">
-                      Level {currentTier.level}
-                    </span>
-                    <h3 className="text-lg sm:text-xl font-extrabold text-[#053B2F]">
-                      {currentTier.tier}
-                    </h3>
-                    <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-[#EDF5F2] text-[#053B2F]">
-                      {currentTier.scope}
-                    </span>
-                  </div>
-
-                  <p className="text-xs sm:text-sm text-[#053B2F]/75 leading-relaxed">
-                    {currentTier.desc}
-                  </p>
-
-                  <div className="flex flex-wrap items-center gap-2 text-xs">
-                    <span className="text-[#053B2F]/60">Satuan Administrasi:</span>
-                    <strong className="text-[#053B2F] font-mono bg-[#F6EFE0] px-3 py-1 rounded-full">
-                      {currentTier.example}
-                    </strong>
-                  </div>
-                </div>
-
-                <div className="shrink-0 bg-[#EDF5F2] p-4 rounded-2xl text-xs space-y-1.5">
-                  <span className="text-[11px] text-[#053B2F]/60 font-bold uppercase tracking-wider block">
-                    Alur Koordinasi
-                  </span>
-                  <div className="flex flex-wrap items-center gap-1.5 font-extrabold font-mono text-xs text-[#053B2F]/45">
-                    {['PP', 'PW', 'PC', 'PAC', 'PR', 'PAR'].map((abbr, idx, arr) => (
-                      <React.Fragment key={abbr}>
-                        <span className={currentTier.level === idx + 1 ? 'text-[#053B2F] bg-[#E0A12E] px-2 py-0.5 rounded-full' : ''}>{abbr}</span>
-                        {idx < arr.length - 1 && <span>→</span>}
-                      </React.Fragment>
-                    ))}
-                  </div>
-                  <p className="text-[11px] text-emerald-800 pt-1 flex items-center gap-1 font-semibold">
-                    <ShieldCheck className="w-3.5 h-3.5" />
-                    <span>Terisolasi Per-PAC (Anti-Bentrok)</span>
-                  </p>
-                </div>
-              </div>
-            </div>
-          );
-        })()}
-      </section>
 
       {/* INFO TEMPAT LATIHAN (PAR) & KONTAK PELATIH RESMI */}
       <section className="space-y-5">
@@ -760,77 +583,269 @@ export default function VisiMisiSection() {
         </div>
       </section>
 
-      {/* Interactive History Timeline */}
-      <section className="space-y-6">
+      {/* TENTANG PAGAR NUSA — 1 Blok Bertab (Visi & Misi | Struktur | Sejarah) */}
+      <section className="space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
           <div>
-            <span className="text-xs font-bold uppercase tracking-wider text-[#C28317]">Rekam Jejak</span>
+            <span className="text-xs font-bold uppercase tracking-wider text-[#C28317]">Profil Perguruan</span>
             <h2 className="text-xl sm:text-2xl font-extrabold text-[#053B2F] tracking-tight mt-0.5">
-              Sejarah Perjalanan Perguruan
+              Tentang Pagar Nusa
             </h2>
           </div>
-          {isAdmin && (
+
+          {isAdmin && aboutTab === 'visi' && (
+            <button
+              onClick={() => setIsAddPillarOpen(true)}
+              className="self-start sm:self-auto flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#E0A12E] hover:bg-[#D19022] text-[#053B2F] text-xs font-extrabold shadow-xs transition-all shrink-0"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Tambah Pilar</span>
+            </button>
+          )}
+          {isAdmin && aboutTab === 'sejarah' && (
             <button
               onClick={() => setTimelineForm({ ...EMPTY_TIMELINE })}
-              className="self-start sm:self-auto inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#E0A12E] hover:bg-[#D19022] text-[#053B2F] text-xs font-extrabold transition-colors"
+              className="self-start sm:self-auto inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#E0A12E] hover:bg-[#D19022] text-[#053B2F] text-xs font-extrabold transition-colors shrink-0"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Tambah Sejarah</span>
             </button>
           )}
         </div>
-        {timeline.length === 0 && (
-          <p className="text-center text-xs text-[#053B2F]/60">Belum ada sejarah perjalanan.</p>
-        )}
 
-        <div className="relative border-l-2 border-[#053B2F]/15 ml-3 md:ml-16 space-y-6 pl-6 md:pl-8">
-          {timeline.map((item, idx) => (
-            <div key={item.id ?? idx} className="relative group">
-              <div className="absolute -left-[31px] md:-left-[39px] top-4 w-4 h-4 rounded-full bg-[#E0A12E] ring-4 ring-[#FAF9F6]" />
-
-              <div className="trident-card rounded-[24px] p-5 sm:p-6">
-                <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-                  <div className="flex items-center gap-2.5">
-                    <span className="text-xl sm:text-2xl font-black text-[#053B2F] tabular-nums">
-                      {item.year}
-                    </span>
-                    <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#F6EFE0] text-[#053B2F]">
-                      {item.badge}
-                    </span>
-                  </div>
-                  {isAdmin && (
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        onClick={() => setTimelineForm({ ...item })}
-                        className="p-1.5 rounded-full bg-[#EDF5F2] hover:bg-[#dcebe6] text-[#053B2F]"
-                        title="Edit sejarah"
-                      >
-                        <Edit3 className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        onClick={() => {
-                          if (window.confirm(`Hapus sejarah "${item.title}"?`)) handleDeleteTimeline(item.id);
-                        }}
-                        className="p-1.5 rounded-full bg-rose-50 hover:bg-rose-100 text-rose-600"
-                        title="Hapus sejarah"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  )}
-                </div>
-
-                <h3 className="text-base sm:text-lg font-extrabold text-[#053B2F] mb-1.5">
-                  {item.title}
-                </h3>
-
-                <p className="text-xs sm:text-sm text-[#053B2F]/75 leading-relaxed">
-                  {item.desc}
-                </p>
-              </div>
-            </div>
+        {/* 3-Tab Switcher */}
+        <div className="grid grid-cols-3 gap-1 p-1 rounded-full bg-[#EDF5F2] max-w-md">
+          {[
+            ['visi', 'Visi & Misi'],
+            ['struktur', 'Struktur'],
+            ['sejarah', 'Sejarah'],
+          ].map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => setAboutTab(key)}
+              aria-pressed={aboutTab === key}
+              className={`py-2 px-3 rounded-full text-xs font-extrabold transition-all ${
+                aboutTab === key
+                  ? 'bg-[#053B2F] text-[#FAF9F6] shadow-xs'
+                  : 'text-[#053B2F]/70 hover:text-[#053B2F]'
+              }`}
+            >
+              {label}
+            </button>
           ))}
         </div>
+
+        {aboutTab === 'visi' && (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            {pillars.map((pillar, idx) => {
+              const Icon = getPillarIcon(pillar.icon);
+              const surface = idx % 2 === 0 ? 'bg-[#EDF5F2]' : 'bg-[#F6EFE0]';
+              return (
+                <div
+                  key={pillar.id}
+                  className={`rounded-[24px] p-5 ${surface} transition-all duration-200 flex flex-col justify-between`}
+                >
+                  <div>
+                    <div className="flex items-center justify-between mb-4">
+                      <div className="w-11 h-11 rounded-2xl bg-[#053B2F] text-[#E0A12E] flex items-center justify-center shadow-xs">
+                        <Icon className="w-5 h-5" />
+                      </div>
+
+                      {isAdmin && (
+                        <div className="flex items-center gap-1">
+                          <button
+                            onClick={() => setEditingPillar({ ...pillar })}
+                            className="p-1.5 rounded-full bg-white/80 hover:bg-white text-[#053B2F] transition-colors"
+                            title="Edit Pilar Ini"
+                          >
+                            <Edit3 className="w-3.5 h-3.5" />
+                          </button>
+                          {pillars.length > 1 && (
+                            <button
+                              onClick={() => confirm(`Hapus pilar "${pillar.title}"?`) && handleDeletePillar(pillar.id)}
+                              className="p-1.5 rounded-full bg-white/80 hover:bg-rose-50 text-rose-600 transition-colors"
+                              title="Hapus Pilar"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                        </div>
+                      )}
+                    </div>
+
+                    <h3 className="text-base font-extrabold text-[#053B2F] leading-snug">
+                      {pillar.title}
+                    </h3>
+                    <p className="text-xs text-[#053B2F]/75 mt-2 leading-relaxed">
+                      {pillar.desc}
+                    </p>
+                  </div>
+
+                  <div className="mt-4 pt-3 border-t border-[#053B2F]/10 flex items-center justify-between text-[11px] text-[#053B2F]/60 font-semibold">
+                    <span>Pilar #{idx + 1}</span>
+                    <span>Pagar Nusa</span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {aboutTab === 'struktur' && (
+          <div className="space-y-4">
+            <div className="inline-flex items-center gap-1.5 text-[#C28317] text-xs font-bold uppercase tracking-wider">
+              <Network className="w-3.5 h-3.5" />
+              <span>Hierarki Pusat hingga Tempat Latihan</span>
+            </div>
+
+            {/* Horizontal scrollable pill strip on mobile, 6-col on lg */}
+            <div className="flex lg:grid lg:grid-cols-6 gap-2.5 overflow-x-auto no-scrollbar pb-1">
+              {ORGANIZATIONAL_HIERARCHY.map((tier) => {
+                const isSelected = activeTierLevel === tier.level;
+                return (
+                  <button
+                    key={tier.level}
+                    onClick={() => setActiveTierLevel(tier.level)}
+                    className={`shrink-0 w-36 lg:w-auto text-left p-4 rounded-[22px] transition-all flex flex-col justify-between ${
+                      isSelected
+                        ? 'bg-[#053B2F] text-[#FAF9F6] shadow-md'
+                        : 'bg-[#EDF5F2] text-[#053B2F] hover:bg-[#e3f0eb]'
+                    }`}
+                  >
+                    <div>
+                      <div className="flex items-center justify-between mb-2">
+                        <span className={`w-6 h-6 rounded-full text-xs font-black flex items-center justify-center ${
+                          isSelected ? 'bg-[#E0A12E] text-[#053B2F]' : 'bg-white text-[#053B2F]'
+                        }`}>
+                          {tier.level}
+                        </span>
+                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                          isSelected ? 'bg-white/15 text-[#E0A12E]' : 'bg-white/80 text-[#053B2F]/70'
+                        }`}>
+                          {tier.short}
+                        </span>
+                      </div>
+                      <h4 className="text-xs font-extrabold leading-tight">{tier.tier}</h4>
+                      <p className={`text-[11px] mt-0.5 ${isSelected ? 'text-[#EDF5F2]/80' : 'text-[#053B2F]/60'}`}>
+                        {tier.scope}
+                      </p>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            {(() => {
+              const currentTier = ORGANIZATIONAL_HIERARCHY.find((t) => t.level === activeTierLevel) || ORGANIZATIONAL_HIERARCHY[0];
+              return (
+                <div className="trident-card rounded-[26px] p-5 sm:p-7">
+                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-5">
+                    <div className="space-y-2.5 max-w-2xl">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="px-3 py-1 rounded-full bg-[#053B2F] text-[#E0A12E] text-xs font-extrabold">
+                          Level {currentTier.level}
+                        </span>
+                        <h3 className="text-lg sm:text-xl font-extrabold text-[#053B2F]">
+                          {currentTier.tier}
+                        </h3>
+                        <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-[#EDF5F2] text-[#053B2F]">
+                          {currentTier.scope}
+                        </span>
+                      </div>
+
+                      <p className="text-xs sm:text-sm text-[#053B2F]/75 leading-relaxed">
+                        {currentTier.desc}
+                      </p>
+
+                      <div className="flex flex-wrap items-center gap-2 text-xs">
+                        <span className="text-[#053B2F]/60">Satuan Administrasi:</span>
+                        <strong className="text-[#053B2F] font-mono bg-[#F6EFE0] px-3 py-1 rounded-full">
+                          {currentTier.example}
+                        </strong>
+                      </div>
+                    </div>
+
+                    <div className="shrink-0 bg-[#EDF5F2] p-4 rounded-2xl text-xs space-y-1.5">
+                      <span className="text-[11px] text-[#053B2F]/60 font-bold uppercase tracking-wider block">
+                        Alur Koordinasi
+                      </span>
+                      <div className="flex flex-wrap items-center gap-1.5 font-extrabold font-mono text-xs text-[#053B2F]/45">
+                        {['PP', 'PW', 'PC', 'PAC', 'PR', 'PAR'].map((abbr, idx, arr) => (
+                          <React.Fragment key={abbr}>
+                            <span className={currentTier.level === idx + 1 ? 'text-[#053B2F] bg-[#E0A12E] px-2 py-0.5 rounded-full' : ''}>{abbr}</span>
+                            {idx < arr.length - 1 && <span>→</span>}
+                          </React.Fragment>
+                        ))}
+                      </div>
+                      <p className="text-[11px] text-emerald-800 pt-1 flex items-center gap-1 font-semibold">
+                        <ShieldCheck className="w-3.5 h-3.5" />
+                        <span>Terisolasi Per-PAC (Anti-Bentrok)</span>
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              );
+            })()}
+          </div>
+        )}
+
+        {aboutTab === 'sejarah' && (
+          <div className="space-y-4">
+            {timeline.length === 0 && (
+              <p className="text-center text-xs text-[#053B2F]/60">Belum ada sejarah perjalanan.</p>
+            )}
+
+            <div className="relative border-l-2 border-[#053B2F]/15 ml-3 md:ml-16 space-y-6 pl-6 md:pl-8">
+              {timeline.map((item, idx) => (
+                <div key={item.id ?? idx} className="relative group">
+                  <div className="absolute -left-[31px] md:-left-[39px] top-4 w-4 h-4 rounded-full bg-[#E0A12E] ring-4 ring-[#FAF9F6]" />
+
+                  <div className="trident-card rounded-[24px] p-5 sm:p-6">
+                    <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                      <div className="flex items-center gap-2.5">
+                        <span className="text-xl sm:text-2xl font-black text-[#053B2F] tabular-nums">
+                          {item.year}
+                        </span>
+                        <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#F6EFE0] text-[#053B2F]">
+                          {item.badge}
+                        </span>
+                      </div>
+                      {isAdmin && (
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            onClick={() => setTimelineForm({ ...item })}
+                            className="p-1.5 rounded-full bg-[#EDF5F2] hover:bg-[#dcebe6] text-[#053B2F]"
+                            title="Edit sejarah"
+                          >
+                            <Edit3 className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            onClick={() => {
+                              if (window.confirm(`Hapus sejarah "${item.title}"?`)) handleDeleteTimeline(item.id);
+                            }}
+                            className="p-1.5 rounded-full bg-rose-50 hover:bg-rose-100 text-rose-600"
+                            title="Hapus sejarah"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      )}
+                    </div>
+
+                    <h3 className="text-base sm:text-lg font-extrabold text-[#053B2F] mb-1.5">
+                      {item.title}
+                    </h3>
+
+                    <p className="text-xs sm:text-sm text-[#053B2F]/75 leading-relaxed">
+                      {item.desc}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </section>
 
       {/* ========================================================================= */}
