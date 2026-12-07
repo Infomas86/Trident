@@ -1,4 +1,4 @@
-package com.trident.academy;
+package com.trident;
 
 import com.getcapacitor.BridgeActivity;
 

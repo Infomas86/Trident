@@ -2,6 +2,6 @@
 <resources>
     <string name="app_name">Trisula</string>
     <string name="title_activity_main">Trisula</string>
-    <string name="package_name">com.trident.academy</string>
-    <string name="custom_url_scheme">com.trident.academy</string>
+    <string name="package_name">com.trident</string>
+    <string name="custom_url_scheme">com.trident</string>
 </resources>
