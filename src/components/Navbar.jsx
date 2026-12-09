@@ -20,7 +20,7 @@ import {
 } from 'lucide-react';
 
 const ROLE_BADGE = {
-  [ROLES.ADMIN]: { label: 'Admin Pusat', cls: 'bg-amber-500 text-slate-950 font-black' },
+  [ROLES.ADMIN]: { label: 'Admin PAC', cls: 'bg-amber-500 text-slate-950 font-black' },
   [ROLES.EXAMINER]: { label: 'Penguji', cls: 'bg-amber-500/20 text-amber-500 border border-amber-500/30' },
   [ROLES.MEMBER]: { label: 'Anggota', cls: 'bg-teal-500/20 text-teal-700 border border-teal-500/30' },
 };
@@ -129,7 +129,9 @@ export default function Navbar() {
                   <div className="hidden xl:block">
                     <div className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
                       {currentUser.name}
-                      <span className={`text-[10px] px-1 rounded ${ROLE_BADGE[role].cls}`}>{ROLE_BADGE[role].label}</span>
+                      <span className={`text-[10px] px-1 rounded ${ROLE_BADGE[role].cls}`}>
+                        {currentUser.isSuper ? 'Super Admin' : ROLE_BADGE[role].label}
+                      </span>
                     </div>
                     {currentUser.belt && (
                       <div className="text-[10px] text-slate-500 truncate max-w-[130px]">{currentUser.belt}</div>

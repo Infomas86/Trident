@@ -17,7 +17,7 @@ const bad = (msg: string) => new HttpError(400, msg);
 const PROFILE_FIELDS = ['full_name', 'role', 'belt', 'branch', 'reg_number', 'pac'] as const;
 const pick = (b: Record<string, unknown>) =>
   Object.fromEntries(PROFILE_FIELDS.filter((k) => b[k] !== undefined).map((k) => [k, b[k]]));
-const roleFields = (r: unknown) => (r === undefined ? {} : r === 'super' ? { role: 'admin', is_super: true } : { role: r, is_super: false });
+const roleFields = (r: unknown) => (r === undefined ? {} : r === 'super' ? { role: 'admin', is_super: true, pac: null } : { role: r, is_super: false });
 const checkRole = (r: unknown) => { if (r !== undefined && !ROLES.includes(r as string)) throw bad('role tidak valid'); };
 const checkPassword = (p: unknown) => { if (typeof p !== 'string' || p.length < 8) throw bad('sandi minimal 8 karakter'); };
 const must = <T>(r: { data: T; error: { message: string } | null }) => { if (r.error) throw new Error(r.error.message); return r.data; };
@@ -31,8 +31,9 @@ async function handle(req: Request) {
   const { data: prof } = await db.from('profiles').select('role,is_super,pac').eq('id', me).maybeSingle();
   if (prof?.role !== 'admin') throw new HttpError(403, 'bukan admin');
   const isSuper = prof.is_super === true;
-  // Admin ber-PAC hanya mengelola akun PAC-nya; admin pusat (tanpa PAC) dan super admin semuanya.
-  const myPac: string | null = isSuper ? null : (prof.pac ?? null);
+  // Hanya ada 2 tingkat admin: Super Admin (is_super=true, seluruh PAC) dan Admin PAC (wajib punya pac).
+  const myPac: string | null = isSuper ? null : (typeof prof.pac === 'string' && prof.pac.trim() ? prof.pac.trim() : null);
+  if (!isSuper && !myPac) throw new HttpError(403, 'Admin PAC wajib terikat pada satu wilayah PAC');
 
   const b = await req.json().catch(() => { throw bad('JSON tidak valid'); });
   const uid = b.user_id;
@@ -49,6 +50,10 @@ async function handle(req: Request) {
   if (myPac && (b.action === 'create' || b.action === 'update_profile')) b.pac = myPac; // tidak bisa memindahkan/membuat di PAC lain
   if (!isSuper && (b.role === 'admin' || b.role === 'super')) throw new HttpError(403, 'Hanya super admin yang boleh mengangkat admin');
   if (b.action === 'update_profile' && uid === me && b.role !== undefined && b.role !== 'admin') throw bad('tidak bisa menurunkan peran sendiri');
+  if ((b.action === 'create' || b.action === 'update_profile') && b.role === 'admin') {
+    const nextPac = typeof b.pac === 'string' ? b.pac.trim() : '';
+    if (!nextPac) throw bad('Admin PAC wajib memilih wilayah PAC');
+  }
 
   switch (b.action) {
     case 'create': {

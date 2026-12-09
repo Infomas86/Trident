@@ -6,7 +6,7 @@ import RegCodesSection from './RegCodesSection';
 import RevealTitle from './RevealTitle';
 
 const input = 'w-full px-3 py-2 rounded-lg bg-white border border-slate-200 text-slate-900 text-xs focus:border-amber-500 outline-none';
-const ROLE_OPTIONS = [[ROLES.MEMBER, 'Anggota'], [ROLES.EXAMINER, 'Penguji'], [ROLES.ADMIN, 'Admin'], ['super', 'Super Admin']];
+const ROLE_OPTIONS = [[ROLES.MEMBER, 'Anggota'], [ROLES.EXAMINER, 'Penguji'], [ROLES.ADMIN, 'Admin PAC'], ['super', 'Super Admin']];
 const roleValue = (u) => (u.is_super ? 'super' : u.role ?? ROLES.MEMBER);
 const roleLabel = (u) => (ROLE_OPTIONS.find(([v]) => v === roleValue(u))?.[1] ?? '-');
 // Sandi sementara acak per reset (tanpa huruf/angka yang mirip), 10 karakter > minimal 8 Supabase.
@@ -53,10 +53,12 @@ export default function AkunSection() {
   const create = async (e) => {
     e.preventDefault();
     if (form.password.length < 8) return showToast('Sandi awal minimal 8 karakter', 'error');
+    const pacVal = form.role === 'super' ? null : blank(form.pac);
+    if (form.role === ROLES.ADMIN && !pacVal) return showToast('Admin PAC wajib mengisi wilayah PAC', 'error');
     const done = await run(
       () => api.createUser({
         email: form.email.trim(), password: form.password, full_name: form.full_name.trim(), role: form.role,
-        reg_number: blank(form.reg_number), pac: blank(form.pac),
+        reg_number: blank(form.reg_number), pac: pacVal,
       }),
       'Akun berhasil dibuat', 'Gagal membuat akun',
     );
@@ -67,8 +69,10 @@ export default function AkunSection() {
     e.preventDefault();
     const { id, full_name, role, reg_number, pac } = edit;
     if (!full_name.trim()) return showToast('Nama wajib diisi', 'error');
+    const pacVal = role === 'super' ? null : blank(pac ?? '');
+    if (role === ROLES.ADMIN && !pacVal) return showToast('Admin PAC wajib mengisi wilayah PAC', 'error');
     const done = await run(
-      () => api.updateUserProfile(id, { full_name: full_name.trim(), role, reg_number: blank(reg_number), pac: blank(pac ?? '') }),
+      () => api.updateUserProfile(id, { full_name: full_name.trim(), role, reg_number: blank(reg_number), pac: pacVal }),
       'Akun berhasil diperbarui', 'Gagal memperbarui akun',
     );
     if (done) setEdit(null);
