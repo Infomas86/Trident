@@ -221,6 +221,7 @@ export default function UktSection() {
           isOnline={isOnline}
           offlineCount={offlineQueue.length}
           currentUserId={currentUser?.id ?? null}
+          canEditLocked={canManageEvents}
         />
       ) : myCandidate && myTemplate ? (
         <div className="space-y-3">

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Search, X, FileText, FileSpreadsheet, Trash2, ArrowLeft, ArrowRight, Wifi, WifiOff } from 'lucide-react';
+import { Search, X, FileText, FileSpreadsheet, Trash2, ArrowLeft, ArrowRight, Wifi, WifiOff, Lock } from 'lucide-react';
 import { TEMPLATE, GRADES, templateIndex, gradedCount } from '../lib/rubrik';
 import SertifikatUkt from './SertifikatUkt';
 
@@ -45,7 +45,7 @@ function Progress({ c }) {
 }
 
 // Penilaian UKT model rubrik: Master-Detail Athletic Editorial (tombol lingkaran A-E + progress ring + tonal surfaces).
-export default function RubrikUkt({ candidates, onGrade, onDelete, onExportExcel, area, isOnline = true, offlineCount = 0, currentUserId = null }) {
+export default function RubrikUkt({ candidates, onGrade, onDelete, onExportExcel, area, isOnline = true, offlineCount = 0, currentUserId = null, canEditLocked = false }) {
   const [view, setView] = useState('input'); // 'input' | 'hasil'
   const [filter, setFilter] = useState('all');
   const [q, setQ] = useState('');
@@ -75,6 +75,7 @@ export default function RubrikUkt({ candidates, onGrade, onDelete, onExportExcel
   const handleGradeTap = (m, g) => {
     if (!active) return;
     const val = active.c.predikat?.[m.no];
+    if (val && !canEditLocked) return; // Terkunci bagi penguji setelah disubmit; hanya Admin yang dapat mengubah.
     const next = val === g ? null : g;
     const gradedByOther = Boolean(val && active.c.examinerId && currentUserId && active.c.examinerId !== currentUserId);
     if (gradedByOther) {
@@ -373,6 +374,7 @@ export default function RubrikUkt({ candidates, onGrade, onDelete, onExportExcel
                   {/* Alternating Borderless Tonal Cards + Big Circular A-E Tactile Buttons */}
                   {tpl.materi.map((m, idx) => {
                     const val = active.c.predikat?.[m.no];
+                    const locked = Boolean(val && !canEditLocked);
                     const surface = idx % 2 === 0 ? 'bg-[#EDF5F2]' : 'bg-[#F6EFE0]';
                     const badgeCls = idx % 2 === 0 ? 'bg-[#053B2F]/10 text-[#053B2F]' : 'bg-[#E0A12E]/25 text-[#5C3D00]';
                     return (
@@ -389,8 +391,9 @@ export default function RubrikUkt({ candidates, onGrade, onDelete, onExportExcel
                             )}
                           </div>
                           {val ? (
-                            <span className={`shrink-0 px-3 py-1 rounded-full text-[11px] font-extrabold ${badgeCls}`}>
-                              {GRADE_LABEL[val]}
+                            <span className={`shrink-0 inline-flex items-center gap-1 px-3 py-1 rounded-full text-[11px] font-extrabold ${badgeCls}`}>
+                              {locked && <Lock className="w-3 h-3" />}
+                              <span>{GRADE_LABEL[val]}{locked ? ' · Terkunci' : ''}</span>
                             </span>
                           ) : (
                             <span className="shrink-0 px-3 py-1 rounded-full text-[11px] font-semibold bg-white/70 text-[#053B2F]/45">
@@ -404,12 +407,18 @@ export default function RubrikUkt({ candidates, onGrade, onDelete, onExportExcel
                             <button
                               key={g}
                               type="button"
+                              disabled={locked}
                               onClick={() => handleGradeTap(m, g)}
                               aria-pressed={val === g}
-                              className={`w-11 h-11 sm:w-12 sm:h-12 rounded-full text-sm font-extrabold transition-all duration-150 active:scale-90 ${
-                                val === g
-                                  ? 'bg-[#053B2F] text-[#FAF9F6] shadow-md scale-105'
-                                  : 'bg-white text-[#053B2F] shadow-[0_2px_10px_rgba(5,59,47,0.06)] hover:bg-white/90'
+                              title={locked ? 'Nilai sudah dikunci — hanya Admin yang dapat mengubah' : undefined}
+                              className={`w-11 h-11 sm:w-12 sm:h-12 rounded-full text-sm font-extrabold transition-all duration-150 ${
+                                locked
+                                  ? val === g
+                                    ? 'bg-[#053B2F] text-[#FAF9F6] shadow-md cursor-not-allowed'
+                                    : 'bg-white/60 text-[#053B2F]/35 cursor-not-allowed'
+                                  : val === g
+                                  ? 'bg-[#053B2F] text-[#FAF9F6] shadow-md scale-105 active:scale-90'
+                                  : 'bg-white text-[#053B2F] shadow-[0_2px_10px_rgba(5,59,47,0.06)] hover:bg-white/90 active:scale-90'
                               }`}
                             >
                               {g}
