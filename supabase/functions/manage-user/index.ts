@@ -1,7 +1,12 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
-const ROLES = ['anggota', 'penguji', 'admin'];
+// 'super' = peran admin + is_super (hanya dibuat/diatur super admin; tidak disimpan sebagai role).
+const ROLES = ['anggota', 'penguji', 'admin', 'super'];
+// Domain situs live ditulis langsung di sini (bukan hanya ALLOWED_ORIGINS) karena secret itu
+// ternyata belum pernah di-set - akibatnya Kelola Akun (dan fitur admin lain lewat fungsi ini)
+// ditolak CORS browser dari situs asli sejak awal fungsi ini dibuat.
 const ORIGINS = ['capacitor://localhost', 'https://localhost', 'http://localhost:5173', 'http://127.0.0.1:5173',
+  'https://trisula.pages.dev', 'https://trident-academy.pages.dev', 'https://pagarnusa-batam.pages.dev',
   ...(Deno.env.get('ALLOWED_ORIGINS') ?? '').split(',').map((s) => s.trim()).filter(Boolean)];
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
   { auth: { persistSession: false, autoRefreshToken: false } });
@@ -12,6 +17,7 @@ const bad = (msg: string) => new HttpError(400, msg);
 const PROFILE_FIELDS = ['full_name', 'role', 'belt', 'branch', 'reg_number', 'pac'] as const;
 const pick = (b: Record<string, unknown>) =>
   Object.fromEntries(PROFILE_FIELDS.filter((k) => b[k] !== undefined).map((k) => [k, b[k]]));
+const roleFields = (r: unknown) => (r === undefined ? {} : r === 'super' ? { role: 'admin', is_super: true } : { role: r, is_super: false });
 const checkRole = (r: unknown) => { if (r !== undefined && !ROLES.includes(r as string)) throw bad('role tidak valid'); };
 const checkPassword = (p: unknown) => { if (typeof p !== 'string' || p.length < 8) throw bad('sandi minimal 8 karakter'); };
 const must = <T>(r: { data: T; error: { message: string } | null }) => { if (r.error) throw new Error(r.error.message); return r.data; };
@@ -22,26 +28,27 @@ async function handle(req: Request) {
   const { data: u, error: ue } = await db.auth.getUser(jwt);
   if (ue || !u.user) throw new HttpError(401, 'token tidak valid');
   const me = u.user.id;
-  const { data: prof } = await db.from('profiles').select('role, pac, is_super').eq('id', me).maybeSingle();
+  const { data: prof } = await db.from('profiles').select('role,is_super,pac').eq('id', me).maybeSingle();
   if (prof?.role !== 'admin') throw new HttpError(403, 'bukan admin');
-  const callerPac = typeof prof.pac === 'string' && prof.pac.trim() ? prof.pac.trim() : null;
-  if (callerPac !== null) throw new HttpError(403, 'khusus admin pusat');
-  const callerIsSuper = Boolean(prof.is_super);
+  const isSuper = prof.is_super === true;
+  // Admin ber-PAC hanya mengelola akun PAC-nya; admin pusat (tanpa PAC) dan super admin semuanya.
+  const myPac: string | null = isSuper ? null : (prof.pac ?? null);
 
   const b = await req.json().catch(() => { throw bad('JSON tidak valid'); });
   const uid = b.user_id;
   if (b.action !== 'create' && b.action !== 'list' && typeof uid !== 'string') throw bad('user_id wajib');
 
-  const assertCanManageTarget = async (targetId: string) => {
-    const { data: target } = await db.from('profiles').select('role, is_super').eq('id', targetId).maybeSingle();
-    if (target?.is_super && !callerIsSuper) {
-      throw new HttpError(403, 'akun super admin hanya bisa diubah oleh super admin');
-    }
-    if (target?.role === 'admin' && targetId !== me && !callerIsSuper) {
-      throw new HttpError(403, 'akun admin lain hanya bisa diubah oleh super admin');
-    }
-    return target;
-  };
+  // Aturan super admin (database juga menjaganya lewat trigger guard_admin_role):
+  // hanya super admin yang boleh membuat/mengangkat/menurunkan admin dan mengubah akun admin lain.
+  const SUPER_ONLY = 'Hanya super admin yang boleh mengelola akun admin';
+  if (b.action !== 'create' && b.action !== 'list' && uid !== me && !isSuper) {
+    const { data: t } = await db.from('profiles').select('role,is_super,pac').eq('id', uid).maybeSingle();
+    if (t?.role === 'admin' || t?.is_super) throw new HttpError(403, SUPER_ONLY);
+    if (myPac && t?.pac !== myPac) throw new HttpError(403, 'Akun ini bukan dari PAC Anda');
+  }
+  if (myPac && (b.action === 'create' || b.action === 'update_profile')) b.pac = myPac; // tidak bisa memindahkan/membuat di PAC lain
+  if (!isSuper && (b.role === 'admin' || b.role === 'super')) throw new HttpError(403, 'Hanya super admin yang boleh mengangkat admin');
+  if (b.action === 'update_profile' && uid === me && b.role !== undefined && b.role !== 'admin') throw bad('tidak bisa menurunkan peran sendiri');
 
   switch (b.action) {
     case 'create': {
@@ -50,11 +57,10 @@ async function handle(req: Request) {
       checkPassword(b.password);
       if (typeof b.full_name !== 'string' || !b.full_name.trim()) throw bad('nama wajib');
       if (!ROLES.includes(b.role)) throw bad('role tidak valid');
-      if (b.role === 'admin' && !callerIsSuper) throw new HttpError(403, 'hanya super admin yang boleh membuat akun admin');
       // admin_created menandai akun ini dibuat admin, bukan daftar mandiri -> trigger lewati cek kode pendaftaran.
       const { data, error } = await db.auth.admin.createUser({ email, password: b.password, email_confirm: true, app_metadata: { admin_created: true } });
       if (error) throw bad(error.message);
-      const { error: pe } = await db.from('profiles').upsert({ id: data.user.id, ...pick(b) }, { onConflict: 'id' });
+      const { error: pe } = await db.from('profiles').upsert({ id: data.user.id, ...pick(b), ...roleFields(b.role) }, { onConflict: 'id' });
       if (pe) {
         await db.auth.admin.deleteUser(data.user.id);
         throw bad(pe.message);
@@ -62,31 +68,28 @@ async function handle(req: Request) {
       return { id: data.user.id };
     }
     case 'reset_password':
-      await assertCanManageTarget(uid);
       checkPassword(b.password);
       must(await db.auth.admin.updateUserById(uid, { password: b.password }));
+      // force: sandi sementara dari admin -> pemilik akun wajib menggantinya saat masuk berikutnya.
+      if (b.force === true && uid !== me) must(await db.from('profiles').update({ must_change_password: true }).eq('id', uid).select('id'));
       return { ok: true };
     case 'set_active':
-      await assertCanManageTarget(uid);
       if (typeof b.active !== 'boolean') throw bad('active harus boolean');
       if (uid === me && !b.active) throw bad('tidak bisa menonaktifkan diri sendiri');
       must(await db.auth.admin.updateUserById(uid, { ban_duration: b.active ? 'none' : '876000h' }));
       return { ok: true };
     case 'delete': {
       if (uid === me) throw bad('tidak bisa menghapus akun sendiri');
-      await assertCanManageTarget(uid);
       const { error } = await db.auth.admin.deleteUser(uid); // profile cascades; donations keep their record
       if (error) throw error.status === 404 ? new HttpError(404, 'akun tidak ditemukan') : new Error(error.message);
       return { ok: true };
     }
     case 'update_profile': {
-      const target = await assertCanManageTarget(uid);
       checkRole(b.role);
-      if (uid === me && b.role !== undefined && b.role !== 'admin') throw bad('tidak bisa menurunkan peran sendiri');
-      if (b.role !== undefined && b.role !== target?.role && (b.role === 'admin' || target?.role === 'admin') && !callerIsSuper) {
-        throw new HttpError(403, 'hanya super admin yang boleh mengangkat atau menurunkan admin');
-      }
-      const patch = pick(b);
+      // Mengubah peran diri sendiri tidak diizinkan (mencegah tidak ada super admin / admin kehilangan akses).
+      if (uid === me && b.role !== undefined && !(b.role === 'super' ? isSuper : b.role === 'admin' && !isSuper)) throw bad('tidak bisa mengubah peran sendiri');
+      const patch: Record<string, unknown> = { ...pick(b), ...roleFields(b.role) };
+      if (uid === me) { delete patch.role; delete patch.is_super; }
       if (Object.keys(patch).length) {
         const { error } = await db.from('profiles').update(patch).eq('id', uid);
         if (error) throw bad(error.message);
@@ -103,12 +106,12 @@ async function handle(req: Request) {
       }
       const profiles = new Map(must(await db.from('profiles').select('*')).map((p) => [p.id, p]));
       return {
-        users: users.map((a) => {
+        users: users.filter((a) => !myPac || profiles.get(a.id)?.pac === myPac).map((a) => {
           const p = profiles.get(a.id);
           return {
             id: a.id, email: a.email, full_name: p?.full_name ?? null, role: p?.role ?? null,
             belt: p?.belt ?? null, branch: p?.branch ?? null, reg_number: p?.reg_number ?? null,
-            pac: p?.pac ?? null,
+            pac: p?.pac ?? null, is_super: p?.is_super === true,
             active: !(a.banned_until && new Date(a.banned_until) > new Date()),
           };
         }),
