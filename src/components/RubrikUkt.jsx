@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Search, X, FileText, FileSpreadsheet, Trash2, CloudOff } from 'lucide-react';
+import { Search, X, FileText, FileSpreadsheet, Trash2, CloudOff, Lock } from 'lucide-react';
 import { TEMPLATE, GRADES, templateIndex, gradedCount } from '../lib/rubrik';
 import SertifikatUkt from './SertifikatUkt';
 import { useApp } from '../context/AppContext';
@@ -21,7 +21,7 @@ function Progress({ c }) {
 }
 
 // Penilaian UKT model rubrik: pilih peserta, beri predikat A-E per materi. Tersimpan otomatis tiap ketukan.
-export default function RubrikUkt({ candidates, onGrade, onDelete, onExportExcel, area, currentUserId = null }) {
+export default function RubrikUkt({ candidates, onGrade, onDelete, onExportExcel, area, currentUserId = null, canEditLocked = false }) {
   const { isOnline, predikatQueueCount, predikatConflicts = [], discardQueuedPredikat, forceSyncQueuedPredikat } = useApp();
   const [view, setView] = useState('input'); // 'input' | 'hasil'
   const [filter, setFilter] = useState('all');
@@ -43,6 +43,7 @@ export default function RubrikUkt({ candidates, onGrade, onDelete, onExportExcel
   const handleGradeTap = (m, g) => {
     if (!active) return;
     const val = active.c.predikat?.[m.no];
+    if (val && !canEditLocked) return; // Terkunci bagi penguji setelah disubmit; hanya Admin yang dapat mengubah.
     const next = val === g ? null : g;
     const gradedByOther = Boolean(val && active.c.examinerId && currentUserId && active.c.examinerId !== currentUserId);
     if (gradedByOther) {
@@ -267,11 +268,20 @@ export default function RubrikUkt({ candidates, onGrade, onDelete, onExportExcel
                 <>
                   {tpl.materi.map((m) => {
                     const val = active.c.predikat?.[m.no];
+                    const locked = Boolean(val && !canEditLocked);
                     return (
                       <div key={m.no} className="trident-card rounded-2xl p-4 border border-slate-200">
-                        <div className="flex items-baseline gap-2">
-                          <span className="text-sm font-bold text-amber-600">{m.no}</span>
-                          <h4 className="text-sm font-bold text-slate-900">{m.judul}</h4>
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-baseline gap-2">
+                            <span className="text-sm font-bold text-amber-600">{m.no}</span>
+                            <h4 className="text-sm font-bold text-slate-900">{m.judul}</h4>
+                          </div>
+                          {locked && (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">
+                              <Lock className="w-3 h-3" />
+                              Terkunci
+                            </span>
+                          )}
                         </div>
                         {m.sub.length > 0 && (
                           <ul className="mt-2 mb-3 pl-5 list-disc text-xs text-slate-600 space-y-0.5">
@@ -282,10 +292,18 @@ export default function RubrikUkt({ candidates, onGrade, onDelete, onExportExcel
                           {GRADES.map((g) => (
                             <button
                               key={g}
+                              disabled={locked}
                               onClick={() => handleGradeTap(m, g)}
                               aria-pressed={val === g}
+                              title={locked ? 'Nilai sudah dikunci — hanya Admin yang dapat mengubah' : undefined}
                               className={`w-11 h-10 rounded-lg border text-sm font-bold ${
-                                val === g ? 'bg-teal-700 border-teal-700 text-white' : `bg-slate-50 text-slate-600 ${val ? 'border-slate-200' : 'border-dashed border-slate-300'}`
+                                locked
+                                  ? val === g
+                                    ? 'bg-teal-700 border-teal-700 text-white cursor-not-allowed'
+                                    : 'bg-slate-50 text-slate-300 border-slate-200 cursor-not-allowed'
+                                  : val === g
+                                  ? 'bg-teal-700 border-teal-700 text-white'
+                                  : `bg-slate-50 text-slate-600 ${val ? 'border-slate-200' : 'border-dashed border-slate-300'}`
                               }`}
                             >
                               {g}
@@ -304,7 +322,11 @@ export default function RubrikUkt({ candidates, onGrade, onDelete, onExportExcel
                         <b className="text-slate-900">{active.c.predikat?.[m.no] ?? '–'}</b>
                       </div>
                     ))}
-                    <p className="text-[11px] text-slate-500 mt-2">Tersimpan otomatis setiap kali predikat dipilih. Ketuk huruf yang sama sekali lagi untuk mengosongkan.</p>
+                    <p className="text-[11px] text-slate-500 mt-2">
+                      {canEditLocked
+                        ? 'Tersimpan otomatis setiap kali predikat dipilih. Sebagai Admin, Anda dapat mengubah atau mengetuk ulang huruf yang sama untuk mengosongkan.'
+                        : 'Tersimpan otomatis dan langsung terkunci setelah dipilih. Hubungi Admin jika perlu perubahan nilai.'}
+                    </p>
                   </div>
 
                   <button

@@ -349,6 +349,11 @@ export async function setPredikat(candidateId, materi, grade, { checkConflict = 
     p_check_conflict: Boolean(checkConflict),
   });
   if (!error) return;
+  if (error.message?.includes('TERKUNCI_PREDIKAT:')) {
+    const err = new UserError(error.message.split('TERKUNCI_PREDIKAT:')[1].trim());
+    err.code = 'CONFLICT';
+    throw err;
+  }
   if (error.message?.includes('KONFLIK_PREDIKAT:')) {
     const err = new UserError(error.message.split('KONFLIK_PREDIKAT:')[1].trim());
     err.code = 'CONFLICT';

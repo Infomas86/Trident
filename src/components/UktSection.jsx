@@ -154,6 +154,7 @@ export default function UktSection() {
           onExportExcel={exportExcel}
           area={selectedEvent.pac}
           currentUserId={currentUser?.id ?? null}
+          canEditLocked={canManageEvents}
         />
       ) : myCandidate && myTemplate ? (
         <div className="space-y-3">
