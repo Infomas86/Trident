@@ -8,7 +8,7 @@ const input = 'w-full px-3 py-2 rounded-lg bg-white border border-slate-200 text
 const ALL_ROLES = [
   [ROLES.MEMBER, 'Anggota'],
   [ROLES.EXAMINER, 'Penguji'],
-  [ROLES.ADMIN, 'Admin'],
+  [ROLES.ADMIN, 'Admin PAC'],
   ['super', 'Super Admin'],
 ];
 const PAC_ROLES = [
@@ -60,7 +60,8 @@ export default function AkunSection() {
   const create = async (e) => {
     e.preventDefault();
     if (form.password.length < 8) return showToast('Sandi awal minimal 8 karakter', 'error');
-    const pacVal = isSuper ? blank(form.pac) : blank(currentUser?.pac ?? form.pac);
+    const pacVal = form.role === 'super' ? null : (isSuper ? blank(form.pac) : blank(currentUser?.pac ?? form.pac));
+    if (form.role === ROLES.ADMIN && !pacVal) return showToast('Admin PAC wajib mengisi wilayah PAC', 'error');
     const done = await run(
       () => api.createUser({
         email: form.email.trim(), password: form.password, full_name: form.full_name.trim(), role: form.role,
@@ -75,10 +76,12 @@ export default function AkunSection() {
     e.preventDefault();
     const { id, full_name, role, reg_number, pac } = edit;
     if (!full_name.trim()) return showToast('Nama wajib diisi', 'error');
+    const nextPac = role === 'super' ? null : (isSuper ? blank(pac ?? '') : blank(currentUser?.pac ?? pac ?? ''));
+    if (role === ROLES.ADMIN && !nextPac) return showToast('Admin PAC wajib mengisi wilayah PAC', 'error');
     const patch = {
       full_name: full_name.trim(),
       reg_number: blank(reg_number),
-      pac: isSuper ? blank(pac ?? '') : blank(currentUser?.pac ?? pac ?? ''),
+      pac: nextPac,
     };
     if (id !== currentUser?.id) patch.role = role;
     const done = await run(
