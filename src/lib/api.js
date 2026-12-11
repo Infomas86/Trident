@@ -1,5 +1,6 @@
 import { compressImage, extOf } from './image.js';
 import { supabase } from './supabase';
+import { validatePassword } from './password';
 
 const ok = ({ data, error }) => {
   if (error) throw error;
@@ -54,6 +55,8 @@ export async function getProfile(userId) {
 // --- Daftar mandiri ---
 // Self sign-up always creates an 'anggota' profile (DB trigger); the name travels as metadata.
 export async function signUp(email, password, fullName, regCode) {
+  const pwErr = validatePassword(password);
+  if (pwErr) throw new UserError(pwErr);
   // Kode pendaftaran diperiksa trigger di database saat akun dibuat (tidak ada pemeriksaan publik terpisah).
   const { data, error } = await supabase.auth.signUp({
     email,
@@ -62,7 +65,7 @@ export async function signUp(email, password, fullName, regCode) {
   });
   if (error) {
     if (/registered|exists/i.test(error.message)) throw new UserError('Email sudah terdaftar, silakan masuk');
-    if (/password/i.test(error.message)) throw new UserError('Kata sandi terlalu lemah (minimal 8 karakter)');
+    if (/password/i.test(error.message)) throw new UserError('Kata sandi terlalu lemah (minimal 8 karakter, wajib huruf, angka, dan simbol)');
     if (/captcha/i.test(error.message)) throw new UserError('CAPTCHA masih aktif di Supabase Auth. Matikan di Dashboard Supabase.');
     if (/Database error|KODE_PENDAFTARAN/i.test(error.message)) throw new UserError('Kode pendaftaran salah atau tidak aktif. Minta kode ke admin perguruan.');
     throw error;

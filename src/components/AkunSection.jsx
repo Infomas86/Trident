@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useApp, ROLES } from '../context/AppContext';
 import * as api from '../lib/api';
 import { memoGet, memoLoad } from '../lib/memo';
+import { validatePassword } from '../lib/password';
 import RegCodesSection from './RegCodesSection';
 
 const input = 'w-full px-3 py-2 rounded-lg bg-white border border-slate-200 text-slate-900 text-xs focus:border-amber-500 outline-none disabled:bg-slate-50 disabled:text-slate-500';
@@ -59,7 +60,8 @@ export default function AkunSection() {
 
   const create = async (e) => {
     e.preventDefault();
-    if (form.password.length < 8) return showToast('Sandi awal minimal 8 karakter', 'error');
+    const pwErr = validatePassword(form.password);
+    if (pwErr) return showToast(pwErr, 'error');
     const pacVal = form.role === 'super' ? null : (isSuper ? blank(form.pac) : blank(currentUser?.pac ?? form.pac));
     if (form.role === ROLES.ADMIN && !pacVal) return showToast('Admin PAC wajib mengisi wilayah PAC', 'error');
     const done = await run(
@@ -92,9 +94,10 @@ export default function AkunSection() {
   };
 
   const reset = (u) => {
-    const pw = window.prompt(`Sandi baru untuk ${u.email} (minimal 8 karakter):`);
+    const pw = window.prompt(`Sandi baru untuk ${u.email} (min. 8 karakter: huruf, angka, simbol):`);
     if (pw === null) return;
-    if (pw.length < 8) return showToast('Sandi minimal 8 karakter', 'error');
+    const pwErr = validatePassword(pw);
+    if (pwErr) return showToast(pwErr, 'error');
     if (window.confirm(`Reset sandi ${u.email}?`)) run(() => api.resetPassword(u.id, pw), 'Sandi berhasil direset', 'Gagal mereset sandi');
   };
 
