@@ -5,7 +5,6 @@ import { waNumber } from '../lib/phone';
 import heroImg from '../assets/hero.png';
 import UnitNavigator from './UnitNavigator';
 import BeltLevelsSection, { PersonalBeltCard } from './BeltLevelsSection';
-import FeedbackSection from './FeedbackSection';
 import {
   Shield,
   Zap,
@@ -848,9 +847,6 @@ export default function VisiMisiSection() {
           </div>
         )}
       </section>
-
-      {/* Kotak Saran & Kritik */}
-      <FeedbackSection />
 
       {/* ========================================================================= */}
       {/* MODALS UNTUK PENGELOLAAN KONTEN ADMIN                                     */}

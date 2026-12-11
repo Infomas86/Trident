@@ -15,6 +15,7 @@ const DonasiVerifikasi = lazy(() => import('./components/DonasiVerifikasi'));
 const AkunSection = lazy(() => import('./components/AkunSection'));
 const UktSection = lazy(() => import('./components/UktSection'));
 import Footer from './components/Footer';
+import FeedbackWidget from './components/FeedbackWidget';
 import { CheckCircle, Info, AlertCircle } from 'lucide-react';
 
 function MainContent() {
@@ -66,6 +67,9 @@ function MainContent() {
 
       {/* Martial Arts Academy Footer */}
       <Footer />
+
+      {/* Floating Kotak Saran & Kritik Widget */}
+      <FeedbackWidget />
 
       {/* Floating Emerald & Gold Mobile Bottom Dock */}
       <MobileBottomNav />
