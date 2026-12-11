@@ -6,6 +6,7 @@ import OfficialsSection from './OfficialsSection';
 import UnitNavigator from './UnitNavigator';
 import BerandaMobile from './BerandaMobile';
 import BeltLevelsSection, { PersonalBeltCard } from './BeltLevelsSection';
+import FeedbackSection from './FeedbackSection';
 import { isTabEnabled } from '../config';
 import {
   Shield,
@@ -783,6 +784,9 @@ export default function VisiMisiSection() {
           ))}
         </div>
       </section>
+
+      {/* Kotak Saran & Kritik */}
+      <FeedbackSection />
 
       {/* ========================================================================= */}
       {/* MODALS UNTUK PENGELOLAAN KONTEN ADMIN                                     */}
