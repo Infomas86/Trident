@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useApp, ROLES } from '../context/AppContext';
 import * as api from '../lib/api';
 import { memoGet, memoLoad } from '../lib/memo';
+import { validatePassword } from '../lib/password';
 import RegCodesSection from './RegCodesSection';
 import RevealTitle from './RevealTitle';
 
@@ -9,10 +10,20 @@ const input = 'w-full px-3 py-2 rounded-lg bg-white border border-slate-200 text
 const ROLE_OPTIONS = [[ROLES.MEMBER, 'Anggota'], [ROLES.EXAMINER, 'Penguji'], [ROLES.ADMIN, 'Admin PAC'], ['super', 'Super Admin']];
 const roleValue = (u) => (u.is_super ? 'super' : u.role ?? ROLES.MEMBER);
 const roleLabel = (u) => (ROLE_OPTIONS.find(([v]) => v === roleValue(u))?.[1] ?? '-');
-// Sandi sementara acak per reset (tanpa huruf/angka yang mirip), 10 karakter > minimal 8 Supabase.
+// Sandi sementara acak per reset: 10 karakter, selalu mengandung huruf besar, kecil, angka, dan simbol.
 const tempPassword = () => {
-  const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
-  return Array.from(crypto.getRandomValues(new Uint8Array(10)), (n) => abc[n % abc.length]).join('');
+  const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz';
+  const digits = '23456789';
+  const symbols = '!@#$%&*';
+  const all = letters + digits + symbols;
+  const r = crypto.getRandomValues(new Uint8Array(10));
+  const chars = [
+    letters[r[0] % letters.length],
+    digits[r[1] % digits.length],
+    symbols[r[2] % symbols.length],
+    ...Array.from(r.slice(3), (n) => all[n % all.length]),
+  ];
+  return chars.join('');
 };
 const EMPTY = { email: '', password: '', full_name: '', role: ROLES.MEMBER, reg_number: '', pac: '' };
 const blank = (v) => v.trim() || null;
@@ -52,7 +63,8 @@ export default function AkunSection() {
 
   const create = async (e) => {
     e.preventDefault();
-    if (form.password.length < 8) return showToast('Sandi awal minimal 8 karakter', 'error');
+    const pwErr = validatePassword(form.password);
+    if (pwErr) return showToast(pwErr, 'error');
     const pacVal = form.role === 'super' ? null : blank(form.pac);
     if (form.role === ROLES.ADMIN && !pacVal) return showToast('Admin PAC wajib mengisi wilayah PAC', 'error');
     const done = await run(

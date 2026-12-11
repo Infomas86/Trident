@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { UserError } from '../lib/api';
+import { validatePassword } from '../lib/password';
 
 // Layar buat sandi baru. Wajib (tidak bisa ditutup) setelah admin mereset sandi atau setelah membuka
 // tautan reset dari email; opsional (ada tombol Batal) bila dibuka dari tombol "Ganti Sandi".
@@ -14,7 +15,8 @@ export default function ForcePasswordModal() {
 
   const submit = async (e) => {
     e.preventDefault();
-    if (pw.length < 8) return showToast('Sandi minimal 8 karakter', 'error');
+    const pwErr = validatePassword(pw);
+    if (pwErr) return showToast(pwErr, 'error');
     if (pw !== pw2) return showToast('Konfirmasi sandi tidak sama', 'error');
     setBusy(true);
     try {
@@ -36,7 +38,8 @@ export default function ForcePasswordModal() {
           <h2 className="text-lg font-extrabold text-slate-900">{forced ? 'Buat Sandi Baru' : 'Ganti Sandi'}</h2>
           <p className="text-xs text-slate-500 mt-1">{sub}</p>
         </div>
-        <input className={cls} type="password" autoComplete="new-password" minLength={8} required placeholder="Sandi baru (min. 8 karakter)" value={pw} onChange={(e) => setPw(e.target.value)} />
+        <input className={cls} type="password" autoComplete="new-password" minLength={8} required placeholder="Sandi baru (min. 8: huruf, angka, simbol)" value={pw} onChange={(e) => setPw(e.target.value)} />
+        <p className="text-[11px] text-slate-500 -mt-2">Minimal 8 karakter, wajib huruf, angka, dan simbol (misal !@#$%).</p>
         <input className={cls} type="password" autoComplete="new-password" minLength={8} required placeholder="Ulangi sandi baru" value={pw2} onChange={(e) => setPw2(e.target.value)} />
         <div className="flex gap-2">
           {!forced && (

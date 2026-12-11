@@ -1,5 +1,6 @@
 import { compressImage, extOf } from './image.js';
 import { supabase } from './supabase';
+import { validatePassword } from './password';
 
 const ok = ({ data, error }) => {
   if (error) throw error;
@@ -54,11 +55,13 @@ export async function getProfile(userId) {
 // --- Daftar mandiri ---
 // Self sign-up always creates an 'anggota' profile (DB trigger); the name travels as metadata.
 export async function signUp(email, password, fullName, regCode) {
+  const pwErr = validatePassword(password);
+  if (pwErr) throw new UserError(pwErr);
   // Kode pendaftaran diperiksa trigger di database saat akun dibuat (tidak ada pemeriksaan publik terpisah).
   const { data, error } = await supabase.auth.signUp({ email, password, options: { data: { full_name: fullName, reg_code: regCode } } });
   if (error) {
     if (/registered|exists/i.test(error.message)) throw new UserError('Email sudah terdaftar, silakan masuk');
-    if (/password/i.test(error.message)) throw new UserError('Kata sandi terlalu lemah (minimal 8 karakter)');
+    if (/password/i.test(error.message)) throw new UserError('Kata sandi terlalu lemah (minimal 8 karakter, wajib huruf, angka, dan simbol)');
     if (/captcha/i.test(error.message)) throw new UserError('CAPTCHA masih aktif di Supabase Auth. Matikan di Dashboard Supabase.');
     if (/Database error|KODE_PENDAFTARAN/i.test(error.message)) throw new UserError('Kode pendaftaran salah atau tidak aktif. Minta kode ke admin organisasi.');
     throw error;
@@ -535,6 +538,8 @@ export async function requestPasswordReset(email) {
   throw new UserError(`Gagal mengirim email (${error.status ?? 'tanpa kode'}: ${error.message}). Bila berlanjut, minta reset ke admin PAC.`);
 }
 export const changeOwnPassword = async (password) => {
+  const pwErr = validatePassword(password);
+  if (pwErr) throw new UserError(pwErr);
   const { error } = await supabase.auth.updateUser({ password });
   if (error) throw new UserError(/same|different/i.test(error.message) ? 'Sandi baru harus berbeda dari sandi sementara' : 'Gagal mengganti sandi: ' + error.message);
   ok(await supabase.rpc('clear_must_change_password'));

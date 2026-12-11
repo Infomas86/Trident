@@ -19,7 +19,11 @@ const pick = (b: Record<string, unknown>) =>
   Object.fromEntries(PROFILE_FIELDS.filter((k) => b[k] !== undefined).map((k) => [k, b[k]]));
 const roleFields = (r: unknown) => (r === undefined ? {} : r === 'super' ? { role: 'admin', is_super: true, pac: null } : { role: r, is_super: false });
 const checkRole = (r: unknown) => { if (r !== undefined && !ROLES.includes(r as string)) throw bad('role tidak valid'); };
-const checkPassword = (p: unknown) => { if (typeof p !== 'string' || p.length < 8) throw bad('sandi minimal 8 karakter'); };
+const checkPassword = (p: unknown) => {
+  if (typeof p !== 'string' || p.length < 8 || !/[A-Za-z]/.test(p) || !/\d/.test(p) || !/[^A-Za-z0-9\s]/.test(p)) {
+    throw bad('Sandi minimal 8 karakter dan wajib mengandung huruf, angka, serta simbol (misal !@#$%)');
+  }
+};
 const must = <T>(r: { data: T; error: { message: string } | null }) => { if (r.error) throw new Error(r.error.message); return r.data; };
 
 async function handle(req: Request) {

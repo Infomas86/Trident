@@ -182,8 +182,9 @@ export default function LoginPage() {
                 <p className="text-xs text-slate-500 mt-1">Belum punya kode? Minta ke admin PAC Anda.</p>
               </div>
               <div>
-                <Label>Kata Sandi (minimal 8 karakter)</Label>
+                <Label>Kata Sandi</Label>
                 <PasswordInput value={password} onChange={setPassword} autoComplete="new-password" minLength={8} />
+                <p className="text-xs text-slate-500 mt-1">Minimal 8 karakter, wajib mengandung huruf, angka, dan simbol (misal !@#$%).</p>
               </div>
               <button type="submit" disabled={submitting} className={submitCls}>
                 <UserPlus className="w-4 h-4" />
