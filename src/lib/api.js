@@ -492,3 +492,49 @@ export const resetPassword = (userId, password) => manageUser({ action: 'reset_p
 export const setUserActive = (userId, active) => manageUser({ action: 'set_active', user_id: userId, active });
 export const deleteUser = (userId) => manageUser({ action: 'delete', user_id: userId });
 export const updateUserProfile = (userId, patch) => manageUser({ action: 'update_profile', user_id: userId, ...patch });
+
+// --- Kotak Saran & Kritik ---
+const FEEDBACK_COLS = 'id,user_id,sender_name,sender_contact,is_anonymous,category,message,status,admin_note,created_at';
+const fromFeedbackRow = (r) => ({
+  id: r.id,
+  userId: r.user_id,
+  senderName: r.sender_name,
+  senderContact: r.sender_contact,
+  isAnonymous: Boolean(r.is_anonymous),
+  category: r.category,
+  message: r.message,
+  status: r.status,
+  adminNote: r.admin_note,
+  createdAt: r.created_at,
+});
+
+export async function submitFeedback({ category = 'saran', message, senderName = '', senderContact = '', isAnonymous = false }) {
+  const cleanMsg = String(message ?? '').trim();
+  if (cleanMsg.length < 5) throw new UserError('Pesan saran/kritik minimal 5 karakter');
+  if (cleanMsg.length > 2000) throw new UserError('Pesan maksimal 2000 karakter');
+  const { data: sess } = await supabase.auth.getSession();
+  const uid = sess.session?.user?.id ?? null;
+  const row = {
+    user_id: uid,
+    category,
+    message: cleanMsg,
+    is_anonymous: Boolean(isAnonymous),
+    sender_name: isAnonymous ? 'Anonim' : (String(senderName ?? '').trim() || 'Anonim'),
+    sender_contact: isAnonymous ? null : (String(senderContact ?? '').trim() || null),
+    status: 'baru',
+  };
+  const { error } = await supabase.from('feedbacks').insert(row);
+  if (error) throw new UserError('Gagal mengirim saran & kritik. Coba lagi.');
+}
+
+export async function listFeedbacks() {
+  return ok(await supabase.from('feedbacks').select(FEEDBACK_COLS).order('created_at', { ascending: false }).limit(100)).map(fromFeedbackRow);
+}
+
+export async function updateFeedbackStatus(id, status, adminNote) {
+  const patch = { status };
+  if (adminNote !== undefined) patch.admin_note = adminNote;
+  return hit(supabase.from('feedbacks').update(patch).eq('id', id));
+}
+
+export const deleteFeedback = (id) => hit(supabase.from('feedbacks').delete().eq('id', id));
