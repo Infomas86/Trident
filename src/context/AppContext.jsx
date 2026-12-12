@@ -804,6 +804,7 @@ export function AppProvider({ children }) {
         heroData,
         handleUpdateHero,
         trainingGrounds,
+        setTrainingGrounds,
         trainingUnits,
         handleAddTrainingUnit,
         handleDeleteTrainingUnit,

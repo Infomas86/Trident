@@ -27,7 +27,7 @@ const formatDateId = (iso) => {
 };
 
 export default function AbsensiSection() {
-  const { currentUser, role, isAdmin, isSuper: ctxSuper, trainingGrounds = [], showToast } = useApp();
+  const { currentUser, role, isAdmin, isSuper: ctxSuper, trainingGrounds = [], setTrainingGrounds, trainingUnits = [], showToast } = useApp();
   const isSuper = Boolean(ctxSuper || currentUser?.isSuper);
   const isStaff = isSuper || isAdmin || role === ROLES.EXAMINER || Boolean(currentUser?.pac);
 
@@ -38,19 +38,26 @@ export default function AbsensiSection() {
   const [rows, setRows] = useState([]);
   const [draft, setDraft] = useState({});
   const [dirty, setDirty] = useState(false);
+  const [studentCountInput, setStudentCountInput] = useState('');
   const [q, setQ] = useState('');
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  const normPac = (s = '') => String(s).toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const normPac = (s = '') => String(s).toUpperCase().replace(/\bPAC\b/g, '').replace(/[^A-Z0-9]/g, '');
   const scopedGrounds = useMemo(() => {
-    if (isSuper || !currentUser?.pac) return trainingGrounds;
+    if (isSuper) return trainingGrounds;
+    if (!currentUser?.pac) return [];
     const target = normPac(currentUser.pac);
-    const matched = trainingGrounds.filter((g) => normPac(`${g.parentPr || ''} ${g.name || ''}`).includes(target));
-    return matched.length > 0 ? matched : trainingGrounds;
-  }, [isSuper, currentUser?.pac, trainingGrounds]);
+    const unitById = Object.fromEntries(trainingUnits.map((u) => [u.id, u]));
+    return trainingGrounds.filter((g) => {
+      const ranting = g.rantingId ? unitById[g.rantingId] : null;
+      const pacUnit = ranting?.parentId ? unitById[ranting.parentId] : null;
+      if (pacUnit && normPac(pacUnit.name) === target) return true;
+      return normPac(g.parentPR || g.parentPr || '').includes(target);
+    });
+  }, [isSuper, currentUser?.pac, trainingGrounds, trainingUnits]);
 
-  const selectedGroundId = groundId || scopedGrounds[0]?.id || '';
+  const selectedGroundId = scopedGrounds.some((g) => g.id === groundId) ? groundId : (scopedGrounds[0]?.id || '');
   const selectedGround = scopedGrounds.find((g) => g.id === selectedGroundId) || null;
 
   // Load member list (for staff — strictly scoped to own PAC for non-Super Admin)
@@ -138,19 +145,36 @@ export default function AbsensiSection() {
   };
 
   const handleSave = async () => {
-    if (!selectedGroundId) return showToast('Pilih tempat latihan terlebih dahulu', 'error');
+    if (!selectedGroundId) return showToast('Belum ada tempat latihan di PAC Anda', 'error');
     const entries = Object.entries(draft)
       .filter(([, st]) => Boolean(st))
       .map(([memberId, status]) => ({ memberId, status }));
-    if (!entries.length) return showToast('Pilih status minimal 1 pesilat (atau klik Tandai Semua Hadir)', 'error');
+    const rawCount = studentCountInput !== '' ? Number(studentCountInput) : null;
+    if (!entries.length && rawCount === null) {
+      return showToast('Pilih status minimal 1 pesilat atau isi jumlah siswa tempat latihan', 'error');
+    }
 
     setSaving(true);
     try {
-      await api.saveAttendanceSession(selectedGroundId, sessionDate, entries);
-      const fresh = await api.listAttendanceByMonth(selectedGroundId, month);
-      setRows(fresh);
+      if (entries.length > 0) {
+        await api.saveAttendanceSession(selectedGroundId, sessionDate, entries);
+        const fresh = await api.listAttendanceByMonth(selectedGroundId, month);
+        setRows(fresh);
+      }
+      if (rawCount !== null && Number.isFinite(rawCount) && rawCount >= 0) {
+        await api.syncGroundActiveStudents(selectedGroundId, rawCount);
+        if (typeof setTrainingGrounds === 'function') {
+          setTrainingGrounds((prev) =>
+            prev.map((g) => (g.id === selectedGroundId ? { ...g, activeStudents: Math.round(rawCount) } : g)),
+          );
+        }
+      }
       setDirty(false);
-      showToast(`Absensi ${formatDateId(sessionDate)} tersimpan`);
+      showToast(
+        rawCount !== null
+          ? `Absensi & jumlah siswa (${Math.round(rawCount)}+) tersimpan — otomatis terupdate di Informasi Tempat Latihan`
+          : `Absensi ${formatDateId(sessionDate)} tersimpan`,
+      );
     } catch (err) {
       showToast(err instanceof api.UserError ? err.message : 'Gagal menyimpan absensi', 'error');
     } finally {
@@ -274,12 +298,15 @@ export default function AbsensiSection() {
             <MapPin className="w-3.5 h-3.5 text-[#053B2F]" />
             <select
               value={selectedGroundId}
-              onChange={(e) => setGroundId(e.target.value)}
+              onChange={(e) => {
+                setGroundId(e.target.value);
+                setStudentCountInput('');
+              }}
               aria-label="Pilih Tempat Latihan"
               className="px-3 py-1.5 rounded-full bg-white border border-[#053B2F]/20 text-xs font-bold text-[#053B2F] outline-none"
             >
               {scopedGrounds.length === 0 ? (
-                <option value="">Belum ada tempat latihan</option>
+                <option value="">Belum ada tempat latihan di PAC Anda</option>
               ) : (
                 scopedGrounds.map((g) => (
                   <option key={g.id} value={g.id}>{g.name}</option>
@@ -295,6 +322,22 @@ export default function AbsensiSection() {
               value={sessionDate}
               onChange={(e) => handleDateChange(e.target.value)}
               className="px-3 py-1.5 rounded-full bg-white border border-[#053B2F]/20 text-xs font-bold text-[#053B2F] outline-none"
+            />
+          </label>
+
+          <label className="inline-flex items-center gap-1.5 text-xs font-bold text-[#053B2F]">
+            <span>Jumlah Siswa Aktif:</span>
+            <input
+              type="number"
+              min={0}
+              max={5000}
+              value={studentCountInput}
+              onChange={(e) => {
+                setStudentCountInput(e.target.value);
+                setDirty(true);
+              }}
+              placeholder={selectedGround?.activeStudents != null ? String(selectedGround.activeStudents) : 'Contoh: 30'}
+              className="w-24 px-3 py-1.5 rounded-full bg-white border border-[#053B2F]/20 text-xs font-bold text-[#053B2F] outline-none"
             />
           </label>
 
