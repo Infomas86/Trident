@@ -639,6 +639,16 @@ export async function saveAttendanceSession(groundId, sessionDate, entries) {
   if (error) throw new UserError('Gagal menyimpan absensi: ' + error.message);
 }
 
+export async function syncGroundActiveStudents(groundId, activeStudents) {
+  const n = Number(activeStudents);
+  if (!Number.isFinite(n) || n < 0 || n > 5000) throw new UserError('Jumlah siswa harus angka 0–5000');
+  const { error } = await supabase.rpc('sync_ground_active_students', {
+    p_ground_id: groundId,
+    p_active_students: Math.round(n),
+  });
+  if (error) throw new UserError(error.message || 'Gagal memperbarui jumlah siswa tempat latihan');
+}
+
 // --- #4 Log Aktivitas Admin (Audit Trail â€” Super Admin) ---
 export async function listAuditLogs(category = 'all') {
   let q = supabase
@@ -680,4 +690,5 @@ export async function sendNotification({ title, body, targetPac = null, targetRo
 }
 
 export const deleteNotification = (id) => hit(supabase.from('notifications').delete().eq('id', id));
+
 
