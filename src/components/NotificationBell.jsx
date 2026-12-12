@@ -45,22 +45,28 @@ export default function NotificationBell() {
       .then((rows) => { if (active) setItems(rows); })
       .catch((e) => console.error(e));
 
-    const ch = supabase
-      .channel(`notif-live-${userId}`)
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications' }, () => {
-        api.listNotifications()
-          .then((rows) => {
-            if (!active) return;
-            setItems(rows);
-            if (rows[0]) showToast(`Pengumuman baru: ${rows[0].title}`, 'info');
-          })
-          .catch(() => {});
-      })
-      .subscribe();
+    let ch = null;
+    try {
+      const chName = `notif-live-${userId}-${Math.random().toString(36).slice(2, 8)}`;
+      ch = supabase
+        .channel(chName)
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications' }, () => {
+          api.listNotifications()
+            .then((rows) => {
+              if (!active) return;
+              setItems(rows);
+              if (rows[0]) showToast(`Pengumuman baru: ${rows[0].title}`, 'info');
+            })
+            .catch(() => {});
+        })
+        .subscribe();
+    } catch (e) {
+      console.error('notif realtime error:', e);
+    }
 
     return () => {
       active = false;
-      supabase.removeChannel(ch);
+      if (ch) supabase.removeChannel(ch);
     };
   }, [userId]); // eslint-disable-line react-hooks/exhaustive-deps
 
