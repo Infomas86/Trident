@@ -1,4 +1,4 @@
-import { compressImage, extOf } from './image.js';
+﻿import { compressImage, extOf } from './image.js';
 import { supabase } from './supabase';
 import { validatePassword } from './password';
 
@@ -310,7 +310,7 @@ const fromCandidateRow = (r) => ({
   updatedAt: r.updated_at,
 });
 
-// eventId given → that UKT's participants (examiners/admins); none → whatever RLS allows (a member's own rows).
+// eventId given â†’ that UKT's participants (examiners/admins); none â†’ whatever RLS allows (a member's own rows).
 export async function listCandidates(eventId, userId) {
   let q = supabase.from('ukt_candidates').select(CANDIDATE_COLS).order('name').limit(500);
   if (eventId) q = q.eq('event_id', eventId);
@@ -596,13 +596,7 @@ export const deleteFeedback = (id) => hit(supabase.from('feedbacks').delete().eq
 
 // --- #2 Absensi Latihan Rutin (Rekap Per Bulan) ---
 export async function listAttendanceMembers() {
-  return ok(
-    await supabase
-      .from('profiles')
-      .select('id,full_name,belt,reg_number,pac,role')
-      .order('full_name', { ascending: true })
-      .limit(500),
-  ).map((p) => ({
+  return ok(await supabase.rpc('list_pac_attendance_members')).map((p) => ({
     id: p.id,
     name: p.full_name || 'Tanpa Nama',
     belt: p.belt || 'Sabuk Hijau',
@@ -645,7 +639,7 @@ export async function saveAttendanceSession(groundId, sessionDate, entries) {
   if (error) throw new UserError('Gagal menyimpan absensi: ' + error.message);
 }
 
-// --- #4 Log Aktivitas Admin (Audit Trail — Super Admin) ---
+// --- #4 Log Aktivitas Admin (Audit Trail â€” Super Admin) ---
 export async function listAuditLogs(category = 'all') {
   let q = supabase
     .from('admin_audit_logs')
@@ -686,3 +680,4 @@ export async function sendNotification({ title, body, targetPac = null, targetRo
 }
 
 export const deleteNotification = (id) => hit(supabase.from('notifications').delete().eq('id', id));
+
