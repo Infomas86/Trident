@@ -575,7 +575,7 @@ export default function VisiMisiSection() {
 
                 <div className="pt-2 flex items-center justify-between text-xs text-[#053B2F]/60 font-medium">
                   <span>Kontak: <strong className="font-mono text-[#053B2F]">{ground.trainerPhone}</strong></span>
-                  <span className="font-bold text-[#053B2F]">{ground.activeStudents || 40}+ Pesilat Aktif</span>
+                  <span className="font-bold text-[#053B2F]">{ground.activeStudents ?? 0} Pesilat Aktif</span>
                 </div>
               </div>
             );

@@ -597,6 +597,79 @@ export async function syncGroundActiveStudents(groundId, activeStudents) {
   if (error) throw new UserError(error.message || 'Gagal memperbarui jumlah siswa tempat latihan');
 }
 
+// --- Daftar Siswa & Absensi per Tempat Latihan ---
+export async function listTrainingStudents(groundId) {
+  if (!groundId) return [];
+  return ok(
+    await supabase
+      .from('training_students')
+      .select('id,ground_id,name,belt,notes,created_at')
+      .eq('ground_id', groundId)
+      .order('name', { ascending: true })
+      .limit(500),
+  );
+}
+
+export async function addTrainingStudent(groundId, { name, belt = 'Sabuk Hijau Strip Putih', notes = '' }) {
+  const cleanName = String(name ?? '').trim();
+  if (cleanName.length < 2) throw new UserError('Nama siswa minimal 2 karakter');
+  const { data: sess } = await supabase.auth.getSession();
+  const uid = sess.session?.user?.id ?? null;
+  const { data, error } = await supabase
+    .from('training_students')
+    .insert({
+      ground_id: groundId,
+      name: cleanName,
+      belt: String(belt || 'Sabuk Hijau Strip Putih').trim(),
+      notes: String(notes ?? '').trim() || null,
+      created_by: uid,
+    })
+    .select('id,ground_id,name,belt,notes,created_at')
+    .single();
+  if (error) throw new UserError('Gagal menambah siswa: ' + error.message);
+  return data;
+}
+
+export async function deleteTrainingStudent(studentId) {
+  const { error } = await supabase.from('training_students').delete().eq('id', studentId);
+  if (error) throw new UserError('Gagal menghapus siswa: ' + error.message);
+}
+
+export async function listStudentAttendanceByMonth(groundId, yearMonth) {
+  if (!groundId) return [];
+  const [y, m] = yearMonth.split('-').map(Number);
+  const start = `${yearMonth}-01`;
+  const lastDay = new Date(y, m, 0).getDate();
+  const end = `${yearMonth}-${String(lastDay).padStart(2, '0')}`;
+  return ok(
+    await supabase
+      .from('training_student_attendance')
+      .select('id,ground_id,session_date,student_id,status,updated_at')
+      .eq('ground_id', groundId)
+      .gte('session_date', start)
+      .lte('session_date', end)
+      .order('session_date', { ascending: false }),
+  );
+}
+
+export async function saveStudentAttendanceSession(groundId, sessionDate, entries) {
+  const { data: sess } = await supabase.auth.getSession();
+  const uid = sess.session?.user?.id ?? null;
+  const rows = entries.map((e) => ({
+    ground_id: groundId,
+    session_date: sessionDate,
+    student_id: e.studentId,
+    status: e.status,
+    recorded_by: uid,
+    updated_at: new Date().toISOString(),
+  }));
+  if (!rows.length) throw new UserError('Pilih status kehadiran minimal 1 siswa');
+  const { error } = await supabase
+    .from('training_student_attendance')
+    .upsert(rows, { onConflict: 'ground_id,session_date,student_id' });
+  if (error) throw new UserError('Gagal menyimpan absensi: ' + error.message);
+}
+
 // --- #4 Log Aktivitas Admin (Audit Trail — Super Admin) ---
 export async function listAuditLogs(category = 'all') {
   let q = supabase
