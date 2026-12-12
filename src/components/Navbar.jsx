@@ -49,14 +49,14 @@ export default function Navbar() {
   const bottomActive = (id) => (id === 'profil' ? ['profil', 'verifikasi', 'akun'].includes(activeTab) : id !== 'masuk' && activeTab === id);
 
   const navItems = [
-    { id: 'visi', label: 'Visi & Sejarah', icon: Shield, locked: false },
+    { id: 'visi', label: 'Beranda', icon: Shield, locked: false },
     { id: 'berita', label: 'Berita', icon: Newspaper, locked: false },
     { id: 'prestasi', label: 'Prestasi', icon: Trophy, locked: false },
-    { id: 'agenda', label: 'Agenda Kegiatan', icon: Calendar, locked: role === ROLES.PUBLIC },
+    { id: 'agenda', label: 'Agenda', icon: Calendar, locked: role === ROLES.PUBLIC },
     { id: 'absensi', label: 'Absensi', icon: CalendarCheck, locked: role === ROLES.PUBLIC },
     { id: 'donasi', label: 'Donasi', icon: HeartHandshake, locked: role === ROLES.PUBLIC },
-    { id: 'ukt', label: 'Ujian Kenaikan Tingkat', icon: GraduationCap, locked: role === ROLES.PUBLIC },
-    ...(isAdmin ? [{ id: 'verifikasi', label: 'Verifikasi', icon: BadgeCheck, locked: false, badge: pendingDonations.length }, { id: 'akun', label: 'Kelola Akun', icon: Users, locked: false }] : []),
+    { id: 'ukt', label: 'UKT', icon: GraduationCap, locked: role === ROLES.PUBLIC },
+    ...(isAdmin ? [{ id: 'verifikasi', label: 'Verifikasi', icon: BadgeCheck, locked: false, badge: pendingDonations.length }, { id: 'akun', label: 'Akun', icon: Users, locked: false }] : []),
   ].filter((item) => isTabEnabled(item.id) && !item.locked); // belum masuk: menu khusus anggota tidak ditampilkan
 
   return (
@@ -130,9 +130,9 @@ export default function Navbar() {
                     />
                   )}
                   <div className="hidden xl:block">
-                    <div className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                      {currentUser.name}
-                      <span className={`text-[10px] px-1 rounded ${ROLE_BADGE[role].cls}`}>
+                    <div className="text-xs font-bold text-slate-800 flex items-center gap-1.5 whitespace-nowrap">
+                      <span className="truncate max-w-[110px]">{currentUser.name}</span>
+                      <span className={`text-[10px] px-1.5 py-0.5 rounded whitespace-nowrap ${ROLE_BADGE[role].cls}`}>
                         {currentUser.isSuper ? 'Super Admin' : ROLE_BADGE[role].label}
                       </span>
                     </div>
@@ -146,17 +146,17 @@ export default function Navbar() {
                   onClick={() => setShowChangePassword(true)}
                   title="Ganti Sandi"
                   aria-label="Ganti Sandi"
-                  className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 hover:border-amber-500/60 text-slate-700 font-bold text-xs transition-all"
+                  className="flex items-center gap-1.5 px-2.5 2xl:px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 hover:border-amber-500/60 text-slate-700 font-bold text-xs transition-all shrink-0"
                 >
                   <KeyRound className="w-3.5 h-3.5" />
-                  <span className="hidden xl:inline whitespace-nowrap">Ganti Sandi</span>
+                  <span className="hidden 2xl:inline whitespace-nowrap">Ganti Sandi</span>
                 </button>
                 <button
                   onClick={signOut}
-                  className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 hover:border-rose-600/60 text-rose-600 font-bold text-xs transition-all"
+                  className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 hover:border-rose-600/60 text-rose-600 font-bold text-xs transition-all shrink-0"
                 >
                   <LogOut className="w-3.5 h-3.5" />
-                  <span>Keluar</span>
+                  <span className="whitespace-nowrap">Keluar</span>
                 </button>
               </>
             ) : (
