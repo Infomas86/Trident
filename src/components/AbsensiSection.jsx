@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { CalendarCheck, Check, Search, Save, MapPin } from 'lucide-react';
-import { useApp, ROLES } from '../context/AppContext';
+import { CalendarCheck, Check, Search, Save, MapPin, UserPlus, Trash2 } from 'lucide-react';
+import { useApp } from '../context/AppContext';
 import * as api from '../lib/api';
 
 const STATUSES = [
@@ -8,6 +8,15 @@ const STATUSES = [
   { id: 'izin', label: 'Izin', activeCls: 'bg-[#E0A12E] text-[#053B2F] border-[#E0A12E]' },
   { id: 'sakit', label: 'Sakit', activeCls: 'bg-sky-600 text-white border-sky-600' },
   { id: 'alpa', label: 'Alpa', activeCls: 'bg-rose-600 text-white border-rose-600' },
+];
+
+const BELT_OPTIONS = [
+  'Sabuk Hijau Strip Putih',
+  'Sabuk Hijau Strip Kuning',
+  'Sabuk Hijau Strip Merah',
+  'Sabuk Hijau Strip Biru',
+  'Sabuk Hijau Strip Cokelat',
+  'Sabuk Hijau Strip Hitam',
 ];
 
 const todayWib = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' });
@@ -27,21 +36,25 @@ const formatDateId = (iso) => {
 };
 
 export default function AbsensiSection() {
-  const { currentUser, role, isAdmin, isSuper: ctxSuper, trainingGrounds = [], setTrainingGrounds, trainingUnits = [], showToast } = useApp();
+  const { currentUser, isSuper: ctxSuper, trainingGrounds = [], setTrainingGrounds, trainingUnits = [], showToast } = useApp();
   const isSuper = Boolean(ctxSuper || currentUser?.isSuper);
-  const isStaff = isSuper || isAdmin || role === ROLES.EXAMINER || Boolean(currentUser?.pac);
 
   const [groundId, setGroundId] = useState('');
   const [sessionDate, setSessionDate] = useState(() => todayWib());
   const [month, setMonth] = useState(() => todayWib().slice(0, 7));
-  const [members, setMembers] = useState([]);
+  const [students, setStudents] = useState([]);
   const [rows, setRows] = useState([]);
   const [draft, setDraft] = useState({});
   const [dirty, setDirty] = useState(false);
-  const [studentCountInput, setStudentCountInput] = useState('');
   const [q, setQ] = useState('');
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
+
+  // Form tambah siswa
+  const [newName, setNewName] = useState('');
+  const [newBelt, setNewBelt] = useState(BELT_OPTIONS[0]);
+  const [adding, setAdding] = useState(false);
+  const [deletingId, setDeletingId] = useState(null);
 
   const normPac = (s = '') => String(s).toUpperCase().replace(/\bPAC\b/g, '').replace(/[^A-Z0-9]/g, '');
   const scopedGrounds = useMemo(() => {
@@ -60,47 +73,41 @@ export default function AbsensiSection() {
   const selectedGroundId = scopedGrounds.some((g) => g.id === groundId) ? groundId : (scopedGrounds[0]?.id || '');
   const selectedGround = scopedGrounds.find((g) => g.id === selectedGroundId) || null;
 
-  // Load member list (for staff — strictly scoped to own PAC for non-Super Admin)
-  useEffect(() => {
-    if (!isStaff) return undefined;
-    let active = true;
-    api.listAttendanceMembers()
-      .then((list) => {
-        if (!active) return;
-        const myPac = !isSuper ? (currentUser?.pac || '') : null;
-        const filtered = myPac !== null ? list.filter((m) => m.pac === myPac) : list;
-        setMembers(filtered);
-      })
-      .catch((e) => console.error(e));
-    return () => { active = false; };
-  }, [isStaff, isSuper, currentUser?.pac]);
+  const syncLocalGroundCount = (gId, count) => {
+    if (typeof setTrainingGrounds === 'function') {
+      setTrainingGrounds((prev) =>
+        prev.map((g) => (g.id === gId ? { ...g, activeStudents: count } : g)),
+      );
+    }
+  };
 
-  // Load attendance rows for selected month (and ground for staff)
+  // Load students & monthly attendance for selected ground
   useEffect(() => {
-    if (!currentUser) return undefined;
-    if (isStaff && !selectedGroundId) return undefined;
+    if (!currentUser || !selectedGroundId) return undefined;
     let active = true;
     setLoading(true);
-    api.listAttendanceByMonth(isStaff ? selectedGroundId : null, month)
-      .then((data) => {
+    Promise.all([
+      api.listTrainingStudents(selectedGroundId),
+      api.listStudentAttendanceByMonth(selectedGroundId, month),
+    ])
+      .then(([studentList, attRows]) => {
         if (!active) return;
-        setRows(data);
-        if (isStaff) {
-          const map = {};
-          data.filter((r) => r.session_date === sessionDate).forEach((r) => {
-            map[r.member_id] = r.status;
-          });
-          setDraft(map);
-          setDirty(false);
-        }
+        setStudents(studentList);
+        setRows(attRows);
+        const map = {};
+        attRows.filter((r) => r.session_date === sessionDate).forEach((r) => {
+          map[r.student_id] = r.status;
+        });
+        setDraft(map);
+        setDirty(false);
       })
       .catch((e) => {
         console.error(e);
-        if (active) showToast('Gagal memuat data absensi', 'error');
+        if (active) showToast('Gagal memuat daftar siswa & absensi', 'error');
       })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [currentUser, isStaff, selectedGroundId, month, sessionDate]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [currentUser, selectedGroundId, month, sessionDate]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleDateChange = (nextDate) => {
     setSessionDate(nextDate);
@@ -114,32 +121,73 @@ export default function AbsensiSection() {
     [rows, sessionDate],
   );
 
-  // Per-member monthly counts from saved rows
-  const countsByMember = useMemo(() => {
+  const countsByStudent = useMemo(() => {
     const out = {};
     for (const r of rows) {
-      if (!out[r.member_id]) out[r.member_id] = { hadir: 0, izin: 0, sakit: 0, alpa: 0 };
-      if (out[r.member_id][r.status] !== undefined) out[r.member_id][r.status] += 1;
+      if (!out[r.student_id]) out[r.student_id] = { hadir: 0, izin: 0, sakit: 0, alpa: 0 };
+      if (out[r.student_id][r.status] !== undefined) out[r.student_id][r.status] += 1;
     }
     return out;
   }, [rows]);
 
-  const visibleMembers = useMemo(() => {
+  const visibleStudents = useMemo(() => {
     const needle = q.trim().toLowerCase();
-    if (!needle) return members;
-    return members.filter(
-      (m) => m.name.toLowerCase().includes(needle) || m.regNumber.toLowerCase().includes(needle),
+    if (!needle) return students;
+    return students.filter(
+      (s) => s.name.toLowerCase().includes(needle) || (s.belt || '').toLowerCase().includes(needle),
     );
-  }, [members, q]);
+  }, [students, q]);
 
-  const setStatus = (memberId, status) => {
-    setDraft((prev) => ({ ...prev, [memberId]: status }));
+  const handleAddStudent = async (e) => {
+    e.preventDefault();
+    if (!selectedGroundId) return showToast('Belum ada tempat latihan di PAC Anda', 'error');
+    const clean = newName.trim();
+    if (clean.length < 2) return showToast('Nama siswa minimal 2 karakter', 'error');
+    setAdding(true);
+    try {
+      const created = await api.addTrainingStudent(selectedGroundId, { name: clean, belt: newBelt });
+      const nextList = [...students, created].sort((a, b) => a.name.localeCompare(b.name));
+      setStudents(nextList);
+      setNewName('');
+      syncLocalGroundCount(selectedGroundId, nextList.length);
+      showToast(`Siswa "${created.name}" ditambahkan (Total: ${nextList.length} siswa — otomatis terupdate di Beranda)`);
+    } catch (err) {
+      showToast(err instanceof api.UserError ? err.message : 'Gagal menambah siswa', 'error');
+    } finally {
+      setAdding(false);
+    }
+  };
+
+  const handleDeleteStudent = async (student) => {
+    if (!window.confirm(`Hapus siswa "${student.name}" dari ${selectedGround?.name || 'tempat latihan ini'} beserta riwayat absensinya?`)) return;
+    setDeletingId(student.id);
+    try {
+      await api.deleteTrainingStudent(student.id);
+      const nextList = students.filter((s) => s.id !== student.id);
+      setStudents(nextList);
+      setRows((prev) => prev.filter((r) => r.student_id !== student.id));
+      setDraft((prev) => {
+        const copy = { ...prev };
+        delete copy[student.id];
+        return copy;
+      });
+      syncLocalGroundCount(selectedGroundId, nextList.length);
+      showToast(`Siswa "${student.name}" dihapus (Total: ${nextList.length} siswa — otomatis terupdate di Beranda)`);
+    } catch (err) {
+      showToast(err instanceof api.UserError ? err.message : 'Gagal menghapus siswa', 'error');
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
+  const setStatus = (studentId, status) => {
+    setDraft((prev) => ({ ...prev, [studentId]: status }));
     setDirty(true);
   };
 
   const markAllHadir = () => {
     const next = { ...draft };
-    for (const m of visibleMembers) next[m.id] = 'hadir';
+    for (const s of visibleStudents) next[s.id] = 'hadir';
     setDraft(next);
     setDirty(true);
   };
@@ -148,33 +196,17 @@ export default function AbsensiSection() {
     if (!selectedGroundId) return showToast('Belum ada tempat latihan di PAC Anda', 'error');
     const entries = Object.entries(draft)
       .filter(([, st]) => Boolean(st))
-      .map(([memberId, status]) => ({ memberId, status }));
-    const rawCount = studentCountInput !== '' ? Number(studentCountInput) : null;
-    if (!entries.length && rawCount === null) {
-      return showToast('Pilih status minimal 1 pesilat atau isi jumlah siswa tempat latihan', 'error');
+      .map(([studentId, status]) => ({ studentId, status }));
+    if (!entries.length) {
+      return showToast('Pilih status kehadiran minimal 1 siswa (atau klik Tandai Semua Hadir)', 'error');
     }
-
     setSaving(true);
     try {
-      if (entries.length > 0) {
-        await api.saveAttendanceSession(selectedGroundId, sessionDate, entries);
-        const fresh = await api.listAttendanceByMonth(selectedGroundId, month);
-        setRows(fresh);
-      }
-      if (rawCount !== null && Number.isFinite(rawCount) && rawCount >= 0) {
-        await api.syncGroundActiveStudents(selectedGroundId, rawCount);
-        if (typeof setTrainingGrounds === 'function') {
-          setTrainingGrounds((prev) =>
-            prev.map((g) => (g.id === selectedGroundId ? { ...g, activeStudents: Math.round(rawCount) } : g)),
-          );
-        }
-      }
+      await api.saveStudentAttendanceSession(selectedGroundId, sessionDate, entries);
+      const fresh = await api.listStudentAttendanceByMonth(selectedGroundId, month);
+      setRows(fresh);
       setDirty(false);
-      showToast(
-        rawCount !== null
-          ? `Absensi & jumlah siswa (${Math.round(rawCount)}+) tersimpan — otomatis terupdate di Informasi Tempat Latihan`
-          : `Absensi ${formatDateId(sessionDate)} tersimpan`,
-      );
+      showToast(`Absensi ${formatDateId(sessionDate)} tersimpan`);
     } catch (err) {
       showToast(err instanceof api.UserError ? err.message : 'Gagal menyimpan absensi', 'error');
     } finally {
@@ -182,66 +214,6 @@ export default function AbsensiSection() {
     }
   };
 
-  // --- View for regular Anggota (own monthly attendance recap) ---
-  if (!isStaff) {
-    const myCounts = { hadir: 0, izin: 0, sakit: 0, alpa: 0 };
-    for (const r of rows) {
-      if (myCounts[r.status] !== undefined) myCounts[r.status] += 1;
-    }
-    const groundMap = Object.fromEntries(trainingGrounds.map((g) => [g.id, g.name]));
-    return (
-      <div className="space-y-4">
-        <div className="rounded-[24px] bg-white p-5 border border-slate-200 shadow-xs space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#B67C13]">Rekap Kehadiran Pribadi</span>
-              <h3 className="text-lg font-extrabold text-[#053B2F]">Absensi Latihan Saya</h3>
-            </div>
-            <label className="inline-flex items-center gap-2 text-xs font-bold text-[#053B2F]">
-              <span>Bulan:</span>
-              <input
-                type="month"
-                value={month}
-                onChange={(e) => setMonth(e.target.value)}
-                className="px-3 py-1.5 rounded-full bg-[#EDF5F2] border border-[#053B2F]/20 text-xs font-extrabold text-[#053B2F] outline-none"
-              />
-            </label>
-          </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-            <div className="rounded-2xl bg-[#EDF5F2] p-3.5"><div className="text-[11px] font-bold text-[#053B2F]/65">Hadir</div><div className="text-2xl font-extrabold text-[#053B2F]">{myCounts.hadir}×</div></div>
-            <div className="rounded-2xl bg-[#F6EFE0] p-3.5"><div className="text-[11px] font-bold text-[#053B2F]/65">Izin</div><div className="text-2xl font-extrabold text-[#053B2F]">{myCounts.izin}</div></div>
-            <div className="rounded-2xl bg-sky-50 p-3.5"><div className="text-[11px] font-bold text-sky-800/75">Sakit</div><div className="text-2xl font-extrabold text-sky-900">{myCounts.sakit}</div></div>
-            <div className="rounded-2xl bg-rose-50 p-3.5"><div className="text-[11px] font-bold text-rose-800/75">Alpa</div><div className="text-2xl font-extrabold text-rose-900">{myCounts.alpa}</div></div>
-          </div>
-
-          {loading ? (
-            <p className="text-xs text-slate-500">Memuat riwayat kehadiran...</p>
-          ) : rows.length === 0 ? (
-            <div className="rounded-2xl bg-[#FAF9F6] p-4 text-xs text-slate-500">
-              Belum ada catatan absensi pada bulan ini.
-            </div>
-          ) : (
-            <div className="space-y-2">
-              {rows.map((r) => (
-                <div key={r.id} className="flex items-center justify-between gap-2 px-4 py-2.5 rounded-2xl bg-[#FAF9F6] border border-slate-100">
-                  <div>
-                    <div className="text-xs font-extrabold text-[#053B2F]">{formatDateId(r.session_date)}</div>
-                    <div className="text-[11px] text-slate-500">{groundMap[r.ground_id] || 'Tempat Latihan'}</div>
-                  </div>
-                  <span className="px-3 py-1 rounded-full text-[11px] font-extrabold uppercase bg-[#EDF5F2] text-[#053B2F]">
-                    {r.status}
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      </div>
-    );
-  }
-
-  // --- View for Pelatih / Penguji / Admin PAC / Super Admin ---
   const draftVals = Object.values(draft);
   const todayStats = {
     hadir: draftVals.filter((v) => v === 'hadir').length,
@@ -257,14 +229,14 @@ export default function AbsensiSection() {
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#B67C13]">
-              Pelatih &amp; Pengurus · Rekap Per Bulan
+              Absensi Per Tempat Latihan {currentUser?.pac ? `· PAC ${currentUser.pac}` : '· Semua PAC'}
             </span>
             <h3 className="text-lg sm:text-xl font-extrabold text-[#053B2F] flex items-center gap-2">
               <CalendarCheck className="w-5 h-5 text-[#E0A12E]" />
-              <span>Absensi Latihan Rutin</span>
+              <span>Absensi &amp; Daftar Siswa Latihan</span>
             </h3>
             <p className="text-xs text-slate-500 mt-0.5">
-              {selectedGround ? `${selectedGround.name} · ` : ''}{formatDateId(sessionDate)}
+              {selectedGround ? `${selectedGround.name} (${students.length} siswa) · ` : ''}{formatDateId(sessionDate)}
             </p>
           </div>
 
@@ -283,7 +255,7 @@ export default function AbsensiSection() {
             <button
               type="button"
               onClick={markAllHadir}
-              disabled={visibleMembers.length === 0}
+              disabled={visibleStudents.length === 0}
               className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#E0A12E] hover:bg-[#D19022] disabled:opacity-50 text-[#053B2F] text-xs font-extrabold transition"
             >
               <Check className="w-3.5 h-3.5" />
@@ -292,16 +264,13 @@ export default function AbsensiSection() {
           </div>
         </div>
 
-        {/* Session Pickers: Tempat Latihan, Tanggal Sesi, Rekap Bulan */}
+        {/* Session Pickers: Tempat Latihan (PAC sendiri), Tanggal Sesi, Rekap Bulan */}
         <div className="flex flex-wrap items-center gap-2.5 p-3 rounded-2xl bg-[#EDF5F2]">
           <div className="flex items-center gap-1.5">
             <MapPin className="w-3.5 h-3.5 text-[#053B2F]" />
             <select
               value={selectedGroundId}
-              onChange={(e) => {
-                setGroundId(e.target.value);
-                setStudentCountInput('');
-              }}
+              onChange={(e) => setGroundId(e.target.value)}
               aria-label="Pilih Tempat Latihan"
               className="px-3 py-1.5 rounded-full bg-white border border-[#053B2F]/20 text-xs font-bold text-[#053B2F] outline-none"
             >
@@ -325,22 +294,6 @@ export default function AbsensiSection() {
             />
           </label>
 
-          <label className="inline-flex items-center gap-1.5 text-xs font-bold text-[#053B2F]">
-            <span>Jumlah Siswa Aktif:</span>
-            <input
-              type="number"
-              min={0}
-              max={5000}
-              value={studentCountInput}
-              onChange={(e) => {
-                setStudentCountInput(e.target.value);
-                setDirty(true);
-              }}
-              placeholder={selectedGround?.activeStudents != null ? String(selectedGround.activeStudents) : 'Contoh: 30'}
-              className="w-24 px-3 py-1.5 rounded-full bg-white border border-[#053B2F]/20 text-xs font-bold text-[#053B2F] outline-none"
-            />
-          </label>
-
           <label className="inline-flex items-center gap-1.5 text-xs font-bold text-[#053B2F] sm:ml-auto">
             <span>Rekap Bulan:</span>
             <input
@@ -352,6 +305,39 @@ export default function AbsensiSection() {
           </label>
         </div>
 
+        {/* Form Tambah Siswa Baru (otomatis update jumlah siswa di Beranda!) */}
+        {selectedGroundId && (
+          <form onSubmit={handleAddStudent} className="flex flex-wrap items-center gap-2 p-3.5 rounded-2xl bg-[#FAF9F6] border border-slate-200">
+            <input
+              type="text"
+              value={newName}
+              onChange={(e) => setNewName(e.target.value)}
+              placeholder="Tambah nama siswa baru..."
+              maxLength={120}
+              required
+              className="flex-1 min-w-[180px] px-3.5 py-2 rounded-full bg-white border border-slate-200 text-xs text-[#053B2F] outline-none focus:border-[#E0A12E]"
+            />
+            <select
+              value={newBelt}
+              onChange={(e) => setNewBelt(e.target.value)}
+              aria-label="Sabuk siswa"
+              className="px-3 py-2 rounded-full bg-white border border-slate-200 text-xs font-semibold text-[#053B2F] outline-none"
+            >
+              {BELT_OPTIONS.map((b) => (
+                <option key={b} value={b}>{b}</option>
+              ))}
+            </select>
+            <button
+              type="submit"
+              disabled={adding}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#053B2F] hover:bg-[#074d3e] disabled:opacity-50 text-[#FAF9F6] text-xs font-extrabold transition"
+            >
+              <UserPlus className="w-3.5 h-3.5 text-[#E0A12E]" />
+              <span>{adding ? 'Menambah...' : 'Tambah Siswa'}</span>
+            </button>
+          </form>
+        )}
+
         {/* Counters */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
           <div className="rounded-2xl bg-[#EDF5F2] p-3"><div className="text-[11px] font-bold text-[#053B2F]/65">Hadir Sesi Ini</div><div className="text-xl font-extrabold text-[#053B2F]">{todayStats.hadir}</div></div>
@@ -360,48 +346,52 @@ export default function AbsensiSection() {
           <div className="rounded-2xl bg-rose-50 p-3"><div className="text-[11px] font-bold text-rose-800/75">Alpa</div><div className="text-xl font-extrabold text-rose-900">{todayStats.alpa}</div></div>
         </div>
 
-        {/* Search Member */}
+        {/* Search Student */}
         <div className="relative">
           <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             type="search"
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Cari nama atau nomor registrasi pesilat..."
+            placeholder="Cari nama atau sabuk siswa..."
             className="w-full pl-10 pr-4 py-2 rounded-full bg-[#FAF9F6] border border-slate-200 text-xs text-[#053B2F] outline-none focus:border-[#E0A12E]"
           />
         </div>
 
-        {/* Member Attendance List */}
+        {/* Student Attendance List */}
         {loading ? (
-          <p className="text-xs text-slate-500 py-4 text-center">Memuat data absensi...</p>
-        ) : visibleMembers.length === 0 ? (
+          <p className="text-xs text-slate-500 py-4 text-center">Memuat daftar siswa &amp; absensi...</p>
+        ) : !selectedGroundId ? (
           <div className="rounded-2xl bg-[#FAF9F6] p-5 text-xs text-slate-500 text-center">
-            Belum ada anggota terdaftar yang cocok dengan pencarian.
+            Belum ada tempat latihan yang terdaftar di PAC Anda. Minta Admin PAC untuk menambahkan tempat latihan di Beranda.
+          </div>
+        ) : visibleStudents.length === 0 ? (
+          <div className="rounded-2xl bg-[#FAF9F6] p-5 text-xs text-slate-500 text-center">
+            Belum ada siswa di <b>{selectedGround?.name}</b>. Tambahkan nama siswa lewat kolom <b>Tambah Siswa</b> di atas — jumlah pesilat aktif di Beranda akan otomatis ikut terupdate!
           </div>
         ) : (
           <div className="space-y-2.5">
-            {visibleMembers.map((m) => {
-              const c = countsByMember[m.id] || { hadir: 0, izin: 0, sakit: 0, alpa: 0 };
-              const st = draft[m.id] || '';
+            {visibleStudents.map((s) => {
+              const c = countsByStudent[s.id] || { hadir: 0, izin: 0, sakit: 0, alpa: 0 };
+              const st = draft[s.id] || '';
               return (
-                <div key={m.id} className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-2xl bg-[#FAF9F6] border border-slate-200/70">
+                <div key={s.id} className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-2xl bg-[#FAF9F6] border border-slate-200/70">
                   <div className="min-w-[180px] flex-1">
-                    <div className="text-sm font-extrabold text-[#053B2F]">{m.name}</div>
+                    <div className="text-sm font-extrabold text-[#053B2F]">{s.name}</div>
                     <div className="flex flex-wrap items-center gap-1.5 mt-1 text-[11px] text-slate-500">
-                      <span>{[m.regNumber, m.belt].filter(Boolean).join(' · ')}</span>
+                      <span>{s.belt}</span>
                       <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold">Hadir {c.hadir}×</span>
                       <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold">Izin {c.izin}</span>
                       <span className="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 font-bold">Sakit {c.sakit}</span>
                       <span className="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 font-bold">Alpa {c.alpa}</span>
                     </div>
                   </div>
-                  <div className="flex flex-wrap gap-1.5">
+                  <div className="flex flex-wrap items-center gap-1.5">
                     {STATUSES.map((opt) => (
                       <button
                         key={opt.id}
                         type="button"
-                        onClick={() => setStatus(m.id, opt.id)}
+                        onClick={() => setStatus(s.id, opt.id)}
                         className={`px-3 py-1.5 rounded-full border text-xs font-extrabold transition ${
                           st === opt.id
                             ? opt.activeCls
@@ -411,6 +401,16 @@ export default function AbsensiSection() {
                         {opt.label}
                       </button>
                     ))}
+                    <button
+                      type="button"
+                      disabled={deletingId === s.id}
+                      onClick={() => handleDeleteStudent(s)}
+                      title={`Hapus ${s.name}`}
+                      aria-label={`Hapus ${s.name}`}
+                      className="p-1.5 rounded-full bg-rose-50 hover:bg-rose-100 text-rose-600 transition ml-1"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
                   </div>
                 </div>
               );
@@ -421,11 +421,11 @@ export default function AbsensiSection() {
         {/* Save Action Bar */}
         <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-dashed border-slate-200">
           <p className="text-xs text-slate-500">
-            Data disimpan per <b>(Tempat Latihan + Tanggal)</b> — simpan ulang di tanggal sama otomatis memperbarui tanpa dobel.
+            Menambah atau menghapus siswa otomatis memperbarui angka <b>Pesilat Aktif</b> di Informasi Tempat Latihan (Beranda).
           </p>
           <button
             type="button"
-            disabled={saving || !selectedGroundId}
+            disabled={saving || !selectedGroundId || students.length === 0}
             onClick={handleSave}
             className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#053B2F] hover:bg-[#074d3e] disabled:opacity-50 text-[#FAF9F6] text-xs font-extrabold shadow-sm transition active:scale-95"
           >

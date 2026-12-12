@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { ORGANIZATIONAL_HIERARCHY } from '../data/static';
 import { waNumber } from '../lib/phone';
@@ -76,7 +76,7 @@ export default function VisiMisiSection() {
   const [isEditingHero, setIsEditingHero] = useState(false);
   const [heroForm, setHeroForm] = useState({ ...heroData });
 
-  // Admin CMS: Edit / Add Timeline (Sejarah) Modal — form null = closed, form.id = editing
+  // Admin CMS: Edit / Add Timeline (Sejarah) Modal â€” form null = closed, form.id = editing
   const EMPTY_TIMELINE = { year: '', title: '', desc: '', badge: '' };
   const [timelineForm, setTimelineForm] = useState(null);
   const handleSaveTimeline = async (e) => {
@@ -437,7 +437,7 @@ export default function VisiMisiSection() {
 
       {/* ========================================================================= */}
       {/* BAGAN STRUKTURAL ORGANISASI RESMI ORGANISASI (6 TINGKATAN)                */}
-      {/* PP ➔ PW ➔ PC ➔ PAC ➔ PR ➔ PAR (Tempat Latihan)                         */}
+      {/* PP âž” PW âž” PC âž” PAC âž” PR âž” PAR (Tempat Latihan)                         */}
       {/* ========================================================================= */}
       <section className="space-y-8">
         <div className="text-center max-w-3xl mx-auto space-y-2">
@@ -532,15 +532,15 @@ export default function VisiMisiSection() {
                   </span>
                   <div className="flex flex-wrap items-center gap-1.5 font-bold font-mono text-[11px]">
                     <span className={currentTier.level === 1 ? 'text-amber-500 underline font-extrabold' : 'text-slate-500'}>PP</span>
-                    <span className="text-slate-500">➔</span>
+                    <span className="text-slate-500">âž”</span>
                     <span className={currentTier.level === 2 ? 'text-amber-500 underline font-extrabold' : 'text-slate-500'}>PW</span>
-                    <span className="text-slate-500">➔</span>
+                    <span className="text-slate-500">âž”</span>
                     <span className={currentTier.level === 3 ? 'text-amber-500 underline font-extrabold' : 'text-slate-500'}>PC</span>
-                    <span className="text-slate-500">➔</span>
+                    <span className="text-slate-500">âž”</span>
                     <span className={currentTier.level === 4 ? 'text-amber-500 underline font-extrabold' : 'text-slate-500'}>PAC</span>
-                    <span className="text-slate-500">➔</span>
+                    <span className="text-slate-500">âž”</span>
                     <span className={currentTier.level === 5 ? 'text-amber-500 underline font-extrabold' : 'text-slate-500'}>PR</span>
-                    <span className="text-slate-500">➔</span>
+                    <span className="text-slate-500">âž”</span>
                     <span className={currentTier.level === 6 ? 'text-amber-500 underline font-extrabold' : 'text-slate-500'}>PAR</span>
                   </div>
                   <p className="text-[10px] text-emerald-600 pt-1 flex items-center gap-1">
@@ -662,7 +662,7 @@ export default function VisiMisiSection() {
                           key={idx}
                           className="text-[10px] px-2 py-0.5 rounded-md bg-slate-50 border border-slate-200 text-slate-700"
                         >
-                          ✓ {fac}
+                          âœ“ {fac}
                         </span>
                       ))}
                     </div>
@@ -696,7 +696,7 @@ export default function VisiMisiSection() {
 
                 <div className="pt-3 border-t border-slate-200/80 flex items-center justify-between text-[11px] text-slate-500">
                   <span>Kontak: <strong className="text-slate-700 font-mono">{ground.trainerPhone}</strong></span>
-                  <span className="text-teal-600 font-semibold">{ground.activeStudents || 40}+ Pesilat Aktif</span>
+                  <span className="text-teal-600 font-semibold">{ground.activeStudents ?? 0} Pesilat Aktif</span>
                 </div>
               </MotionCard>
             );
@@ -1121,7 +1121,7 @@ export default function VisiMisiSection() {
                   type="text"
                   value={groundForm.schedule}
                   onChange={(e) => setGroundForm({ ...groundForm, schedule: e.target.value })}
-                  placeholder="Contoh: Selasa & Jumat: 16:00 - 18:00 WIB • Minggu: 07:30 - 10:00 WIB"
+                  placeholder="Contoh: Selasa & Jumat: 16:00 - 18:00 WIB â€¢ Minggu: 07:30 - 10:00 WIB"
                   className="w-full px-3 py-2 rounded-lg bg-white border border-slate-200 text-slate-900 text-xs focus:border-amber-500 outline-none"
                   required
                 />
@@ -1201,3 +1201,4 @@ export default function VisiMisiSection() {
     </div>
   );
 }
+
