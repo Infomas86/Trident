@@ -593,3 +593,96 @@ export async function updateFeedbackStatus(id, status, adminNote) {
 }
 
 export const deleteFeedback = (id) => hit(supabase.from('feedbacks').delete().eq('id', id));
+
+// --- #2 Absensi Latihan Rutin (Rekap Per Bulan) ---
+export async function listAttendanceMembers() {
+  return ok(
+    await supabase
+      .from('profiles')
+      .select('id,full_name,belt,reg_number,pac,role')
+      .order('full_name', { ascending: true })
+      .limit(500),
+  ).map((p) => ({
+    id: p.id,
+    name: p.full_name || 'Tanpa Nama',
+    belt: p.belt || 'Sabuk Hijau',
+    regNumber: p.reg_number || '',
+    pac: p.pac || '',
+    role: p.role || 'anggota',
+  }));
+}
+
+export async function listAttendanceByMonth(groundId, yearMonth) {
+  const [y, m] = yearMonth.split('-').map(Number);
+  const start = `${yearMonth}-01`;
+  const lastDay = new Date(y, m, 0).getDate();
+  const end = `${yearMonth}-${String(lastDay).padStart(2, '0')}`;
+  let q = supabase
+    .from('training_attendance')
+    .select('id,ground_id,session_date,member_id,status,updated_at')
+    .gte('session_date', start)
+    .lte('session_date', end)
+    .order('session_date', { ascending: false });
+  if (groundId) q = q.eq('ground_id', groundId);
+  return ok(await q);
+}
+
+export async function saveAttendanceSession(groundId, sessionDate, entries) {
+  const { data: sess } = await supabase.auth.getSession();
+  const uid = sess.session?.user?.id ?? null;
+  const rows = entries.map((e) => ({
+    ground_id: groundId,
+    session_date: sessionDate,
+    member_id: e.memberId,
+    status: e.status,
+    recorded_by: uid,
+    updated_at: new Date().toISOString(),
+  }));
+  if (!rows.length) throw new UserError('Pilih status kehadiran minimal 1 pesilat');
+  const { error } = await supabase
+    .from('training_attendance')
+    .upsert(rows, { onConflict: 'ground_id,session_date,member_id' });
+  if (error) throw new UserError('Gagal menyimpan absensi: ' + error.message);
+}
+
+// --- #4 Log Aktivitas Admin (Audit Trail — Super Admin) ---
+export async function listAuditLogs(category = 'all') {
+  let q = supabase
+    .from('admin_audit_logs')
+    .select('id,actor_name,actor_role,category,action,summary,detail,created_at')
+    .order('created_at', { ascending: false })
+    .limit(100);
+  if (category && category !== 'all') q = q.eq('category', category);
+  return ok(await q);
+}
+
+// --- #5 Notifikasi Pengurus (Realtime Web & APK) ---
+export async function listNotifications() {
+  return ok(
+    await supabase
+      .from('notifications')
+      .select('id,title,body,target_pac,target_role,author_name,created_at')
+      .order('created_at', { ascending: false })
+      .limit(50),
+  );
+}
+
+export async function sendNotification({ title, body, targetPac = null, targetRole = null, authorName = 'Pengurus' }) {
+  const t = String(title ?? '').trim();
+  const b = String(body ?? '').trim();
+  if (t.length < 3) throw new UserError('Judul notifikasi minimal 3 karakter');
+  if (b.length < 5) throw new UserError('Isi pesan minimal 5 karakter');
+  const { data: sess } = await supabase.auth.getSession();
+  const uid = sess.session?.user?.id ?? null;
+  const { error } = await supabase.from('notifications').insert({
+    title: t,
+    body: b,
+    target_pac: targetPac || null,
+    target_role: targetRole || null,
+    created_by: uid,
+    author_name: authorName,
+  });
+  if (error) throw new UserError('Gagal mengirim notifikasi: ' + error.message);
+}
+
+export const deleteNotification = (id) => hit(supabase.from('notifications').delete().eq('id', id));

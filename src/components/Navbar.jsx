@@ -2,6 +2,7 @@ import React from 'react';
 import TridentIcon from './TridentIcon';
 import { useApp, ROLES } from '../context/AppContext';
 import { isTabEnabled } from '../config';
+import NotificationBell from './NotificationBell';
 
 import {
   Shield,
@@ -138,6 +139,7 @@ export default function Navbar() {
                     )}
                   </div>
                 </div>
+                <NotificationBell />
                 <button
                   onClick={() => setShowChangePassword(true)}
                   title="Ganti Sandi"
@@ -168,9 +170,11 @@ export default function Navbar() {
             )}
           </div>
 
-          {/* HP: kanan atas = Masuk (pengunjung) atau avatar (menuju halaman Akun) */}
-          <div className={`flex ${D.hide} items-center`}>
+          {/* HP: kanan atas = Masuk (pengunjung) atau notifikasi + avatar (menuju halaman Akun) */}
+          <div className={`flex ${D.hide} items-center gap-2`}>
             {currentUser ? (
+              <>
+              <NotificationBell />
               <button
                 onClick={() => navigateToTab('profil')}
                 aria-label="Akun"
@@ -178,6 +182,7 @@ export default function Navbar() {
               >
                 {(currentUser.name || '?').trim().charAt(0).toUpperCase()}
               </button>
+              </>
             ) : (
               !authLoading && (
                 <button onClick={() => openLogin('login')} className="px-2 py-1 text-sm font-extrabold text-teal-700">
