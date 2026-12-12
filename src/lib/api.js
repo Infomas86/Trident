@@ -734,9 +734,9 @@ export async function deleteTrainingStudent(studentId) {
 export async function listStudentAttendanceByMonth(groundId, yearMonth) {
   if (!groundId) return [];
   const [y, m] = yearMonth.split('-').map(Number);
-  const start = ${yearMonth}-01;
+    const start = `${yearMonth}-01`;
   const lastDay = new Date(y, m, 0).getDate();
-  const end = ${yearMonth}-;
+  const end = `${yearMonth}-${String(lastDay).padStart(2, '0')}`;
   return ok(
     await supabase
       .from('training_student_attendance')
@@ -765,3 +765,4 @@ export async function saveStudentAttendanceSession(groundId, sessionDate, entrie
     .upsert(rows, { onConflict: 'ground_id,session_date,student_id' });
   if (error) throw new UserError('Gagal menyimpan absensi: ' + error.message);
 }
+
