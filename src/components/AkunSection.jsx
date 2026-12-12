@@ -4,6 +4,7 @@ import * as api from '../lib/api';
 import { memoGet, memoLoad } from '../lib/memo';
 import { validatePassword } from '../lib/password';
 import RegCodesSection from './RegCodesSection';
+import AuditLogSection from './AuditLogSection';
 
 const input = 'w-full px-3 py-2 rounded-lg bg-white border border-slate-200 text-slate-900 text-xs focus:border-amber-500 outline-none disabled:bg-slate-50 disabled:text-slate-500';
 const ALL_ROLES = [
@@ -228,6 +229,8 @@ Akun dan profilnya terhapus dan tidak bisa dikembalikan. Riwayat donasinya tetap
           </table>
         </div>
       </div>
+
+      {isSuper && <AuditLogSection />}
     </div>
   );
 }

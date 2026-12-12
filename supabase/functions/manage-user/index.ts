@@ -32,12 +32,28 @@ async function handle(req: Request) {
   const { data: u, error: ue } = await db.auth.getUser(jwt);
   if (ue || !u.user) throw new HttpError(401, 'token tidak valid');
   const me = u.user.id;
-  const { data: prof } = await db.from('profiles').select('role,is_super,pac').eq('id', me).maybeSingle();
+  const { data: prof } = await db.from('profiles').select('full_name,role,is_super,pac').eq('id', me).maybeSingle();
   if (prof?.role !== 'admin') throw new HttpError(403, 'bukan admin');
   const isSuper = prof.is_super === true;
   // Hanya ada 2 tingkat admin: Super Admin (is_super=true, seluruh PAC) dan Admin PAC (wajib punya pac).
   const myPac: string | null = isSuper ? null : (typeof prof.pac === 'string' && prof.pac.trim() ? prof.pac.trim() : null);
   if (!isSuper && !myPac) throw new HttpError(403, 'Admin PAC wajib terikat pada satu wilayah PAC');
+
+  const writeAudit = async (action: string, summary: string, detail?: string) => {
+    try {
+      await db.from('admin_audit_logs').insert({
+        actor_id: me,
+        actor_name: prof.full_name ?? 'Admin',
+        actor_role: isSuper ? 'Super Admin' : `Admin PAC ${myPac ?? ''}`.trim(),
+        category: 'akun',
+        action,
+        summary,
+        detail: detail ?? null,
+      });
+    } catch (err) {
+      console.error('audit insert error:', err);
+    }
+  };
 
   const b = await req.json().catch(() => { throw bad('JSON tidak valid'); });
   const uid = b.user_id;
@@ -74,6 +90,7 @@ async function handle(req: Request) {
         await db.auth.admin.deleteUser(data.user.id);
         throw bad(pe.message);
       }
+      await writeAudit('Buat Akun', `Membuat akun baru ${b.full_name.trim()} (${email})`, `role: ${b.role}${b.pac ? ` | pac: ${b.pac}` : ''}`);
       return { id: data.user.id };
     }
     case 'reset_password':
@@ -81,16 +98,19 @@ async function handle(req: Request) {
       must(await db.auth.admin.updateUserById(uid, { password: b.password }));
       // force: sandi sementara dari admin -> pemilik akun wajib menggantinya saat masuk berikutnya.
       if (b.force === true && uid !== me) must(await db.from('profiles').update({ must_change_password: true }).eq('id', uid).select('id'));
+      await writeAudit('Reset Sandi', `Mereset kata sandi akun (${uid})`, b.force === true ? 'must_change_password: true' : 'reset manual');
       return { ok: true };
     case 'set_active':
       if (typeof b.active !== 'boolean') throw bad('active harus boolean');
       if (uid === me && !b.active) throw bad('tidak bisa menonaktifkan diri sendiri');
       must(await db.auth.admin.updateUserById(uid, { ban_duration: b.active ? 'none' : '876000h' }));
+      await writeAudit(b.active ? 'Aktifkan Akun' : 'Nonaktifkan Akun', `${b.active ? 'Mengaktifkan' : 'Menonaktifkan'} akun (${uid})`, `active: ${b.active}`);
       return { ok: true };
     case 'delete': {
       if (uid === me) throw bad('tidak bisa menghapus akun sendiri');
       const { error } = await db.auth.admin.deleteUser(uid); // profile cascades; donations keep their record
       if (error) throw error.status === 404 ? new HttpError(404, 'akun tidak ditemukan') : new Error(error.message);
+      await writeAudit('Hapus Akun', `Menghapus permanen akun (${uid})`);
       return { ok: true };
     }
     case 'update_profile': {
@@ -102,6 +122,7 @@ async function handle(req: Request) {
       if (Object.keys(patch).length) {
         const { error } = await db.from('profiles').update(patch).eq('id', uid);
         if (error) throw bad(error.message);
+        await writeAudit('Ubah Profil/Peran', `Memperbarui profil akun (${uid})`, JSON.stringify(patch));
       }
       return { ok: true };
     }

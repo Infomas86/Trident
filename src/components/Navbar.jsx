@@ -2,6 +2,7 @@ import React from 'react';
 import logoPagarNusa from '../assets/logo-pagarnusa.png';
 import { useApp, ROLES } from '../context/AppContext';
 import { isTabEnabled } from '../config';
+import NotificationBell from './NotificationBell';
 
 import {
   Home,
@@ -132,6 +133,7 @@ export default function Navbar() {
                     {roleBadge && <span className={`text-[10px] px-2 py-0.5 rounded-full ${roleBadge.cls}`}>{roleBadge.label}</span>}
                   </div>
                 </div>
+                <NotificationBell />
                 <button
                   onClick={signOut}
                   aria-label="Keluar"
@@ -164,6 +166,8 @@ export default function Navbar() {
             )}
 
             {currentUser ? (
+              <>
+              <NotificationBell />
               <button
                 type="button"
                 onClick={() => navigateToTab(isAdmin ? 'akun' : 'ukt')}
@@ -176,6 +180,7 @@ export default function Navbar() {
                   (currentUser.name || 'U')[0].toUpperCase()
                 )}
               </button>
+              </>
             ) : (
               !authLoading && (
                 <button

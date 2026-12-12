@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
+import AbsensiSection from './AbsensiSection';
 import {
   Calendar,
   Clock,
@@ -25,6 +26,7 @@ export default function AgendaSection() {
   } = useApp();
 
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [subTab, setSubTab] = useState('agenda'); // 'agenda' | 'absensi'
 
   // Form state for Examiner
   const [newAgendaForm, setNewAgendaForm] = useState({
@@ -87,7 +89,28 @@ export default function AgendaSection() {
 
   return (
     <div className="space-y-8 py-6">
-      
+      <div className="inline-flex p-1 rounded-full bg-[#EDF5F2] gap-1">
+        {[
+          ['agenda', 'Agenda Kegiatan'],
+          ['absensi', 'Absensi Latihan'],
+        ].map(([k, label]) => (
+          <button
+            key={k}
+            type="button"
+            onClick={() => setSubTab(k)}
+            className={`px-4 py-2 rounded-full text-xs font-extrabold transition-colors ${
+              subTab === k ? 'bg-[#053B2F] text-[#FAF9F6] shadow-xs' : 'text-[#053B2F]/75 hover:text-[#053B2F]'
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {subTab === 'absensi' ? (
+        <AbsensiSection />
+      ) : (
+      <>
       {/* Header and Controls */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
@@ -309,6 +332,8 @@ export default function AgendaSection() {
             </form>
           </div>
         </div>
+      )}
+      </>
       )}
 
     </div>
