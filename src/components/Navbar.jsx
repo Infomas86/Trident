@@ -9,6 +9,7 @@ import {
   Newspaper,
   Trophy,
   Calendar,
+  CalendarCheck,
   HeartHandshake,
   GraduationCap,
   KeyRound,
@@ -53,6 +54,7 @@ export default function Navbar() {
     ...(isLoggedIn
       ? [
           { id: 'agenda', label: 'Agenda', icon: Calendar },
+          { id: 'absensi', label: 'Absensi', icon: CalendarCheck },
           { id: 'donasi', label: 'Donasi', icon: HeartHandshake },
           { id: 'ukt', label: 'UKT', icon: GraduationCap },
         ]

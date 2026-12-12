@@ -14,6 +14,7 @@ const DonasiSection = lazy(() => import('./components/DonasiSection'));
 const DonasiVerifikasi = lazy(() => import('./components/DonasiVerifikasi'));
 const AkunSection = lazy(() => import('./components/AkunSection'));
 const UktSection = lazy(() => import('./components/UktSection'));
+const AbsensiSection = lazy(() => import('./components/AbsensiSection'));
 import Footer from './components/Footer';
 import FeedbackWidget from './components/FeedbackWidget';
 import { CheckCircle, Info, AlertCircle } from 'lucide-react';
@@ -58,6 +59,7 @@ function MainContent() {
         {activeTab === 'prestasi' && isTabEnabled('prestasi') && <PrestasiSection />}
         {activeTab === 'agenda' && isTabEnabled('agenda') && <AgendaSection />}
         {activeTab === 'donasi' && <DonasiSection />}
+        {activeTab === 'absensi' && <div className="py-6"><AbsensiSection /></div>}
         {activeTab === 'ukt' && <UktSection />}
         {activeTab === 'verifikasi' && isSuper && <DonasiVerifikasi />}
         {activeTab === 'akun' && isAdmin && <AkunSection />}

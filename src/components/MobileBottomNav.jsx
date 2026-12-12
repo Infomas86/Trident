@@ -254,6 +254,19 @@ export default function MobileBottomNav() {
 
             {/* Borderless Soft Tonal Menu Items */}
             <div className="space-y-2">
+              {isLoggedIn && (
+                <button
+                  type="button"
+                  onClick={() => go('absensi')}
+                  className="w-full px-4 py-3.5 rounded-2xl bg-white hover:bg-[#EDF5F2] flex items-center justify-between text-xs font-bold text-[#053B2F] shadow-[0_2px_12px_rgba(5,59,47,0.04)] transition-colors"
+                >
+                  <span className="flex items-center gap-3">
+                    <span className="w-8 h-8 rounded-full bg-[#EDF5F2] flex items-center justify-center"><Calendar className="w-4 h-4 text-[#053B2F]" /></span>
+                    Absensi Latihan
+                  </span>
+                  <ChevronRight className="w-4 h-4 text-[#053B2F]/40" />
+                </button>
+              )}
               {isLoggedIn && isTabEnabled('agenda') && (
                 <button
                   type="button"
