@@ -544,13 +544,7 @@ export const deleteFeedback = (id) => hit(supabase.from('feedbacks').delete().eq
 
 // --- #2 Absensi Latihan Rutin (Rekap Per Bulan) ---
 export async function listAttendanceMembers() {
-  return ok(
-    await supabase
-      .from('profiles')
-      .select('id,full_name,belt,reg_number,pac,role')
-      .order('full_name', { ascending: true })
-      .limit(500),
-  ).map((p) => ({
+  return ok(await supabase.rpc('list_pac_attendance_members')).map((p) => ({
     id: p.id,
     name: p.full_name || 'Tanpa Nama',
     belt: p.belt || 'Sabuk Hijau',

@@ -29,7 +29,7 @@ const formatDateId = (iso) => {
 export default function AbsensiSection() {
   const { currentUser, role, isAdmin, isSuper: ctxSuper, trainingGrounds = [], showToast } = useApp();
   const isSuper = Boolean(ctxSuper || currentUser?.isSuper);
-  const isStaff = isAdmin || role === ROLES.EXAMINER;
+  const isStaff = isSuper || isAdmin || role === ROLES.EXAMINER || Boolean(currentUser?.pac);
 
   const [groundId, setGroundId] = useState('');
   const [sessionDate, setSessionDate] = useState(() => todayWib());
