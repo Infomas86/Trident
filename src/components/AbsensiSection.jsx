@@ -42,18 +42,26 @@ export default function AbsensiSection() {
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  const selectedGroundId = groundId || trainingGrounds[0]?.id || '';
-  const selectedGround = trainingGrounds.find((g) => g.id === selectedGroundId) || null;
+  const normPac = (s = '') => String(s).toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const scopedGrounds = useMemo(() => {
+    if (isSuper || !currentUser?.pac) return trainingGrounds;
+    const target = normPac(currentUser.pac);
+    const matched = trainingGrounds.filter((g) => normPac(`${g.parentPr || ''} ${g.name || ''}`).includes(target));
+    return matched.length > 0 ? matched : trainingGrounds;
+  }, [isSuper, currentUser?.pac, trainingGrounds]);
 
-  // Load member list (for staff)
+  const selectedGroundId = groundId || scopedGrounds[0]?.id || '';
+  const selectedGround = scopedGrounds.find((g) => g.id === selectedGroundId) || null;
+
+  // Load member list (for staff — strictly scoped to own PAC for non-Super Admin)
   useEffect(() => {
     if (!isStaff) return undefined;
     let active = true;
     api.listAttendanceMembers()
       .then((list) => {
         if (!active) return;
-        const myPac = !isSuper && currentUser?.pac ? currentUser.pac : null;
-        const filtered = myPac ? list.filter((m) => !m.pac || m.pac === myPac) : list;
+        const myPac = !isSuper ? (currentUser?.pac || '') : null;
+        const filtered = myPac !== null ? list.filter((m) => m.pac === myPac) : list;
         setMembers(filtered);
       })
       .catch((e) => console.error(e));
@@ -270,10 +278,10 @@ export default function AbsensiSection() {
               aria-label="Pilih Tempat Latihan"
               className="px-3 py-1.5 rounded-full bg-white border border-[#053B2F]/20 text-xs font-bold text-[#053B2F] outline-none"
             >
-              {trainingGrounds.length === 0 ? (
+              {scopedGrounds.length === 0 ? (
                 <option value="">Belum ada tempat latihan</option>
               ) : (
-                trainingGrounds.map((g) => (
+                scopedGrounds.map((g) => (
                   <option key={g.id} value={g.id}>{g.name}</option>
                 ))
               )}
