@@ -652,6 +652,20 @@ export async function listStudentAttendanceByMonth(groundId, yearMonth) {
   );
 }
 
+export async function listStudentAttendanceByYear(groundId, year) {
+  if (!groundId) return [];
+  const y = Number(year) || new Date().getFullYear();
+  return ok(
+    await supabase
+      .from('training_student_attendance')
+      .select('id,ground_id,session_date,student_id,status,updated_at')
+      .eq('ground_id', groundId)
+      .gte('session_date', `${y}-01-01`)
+      .lte('session_date', `${y}-12-31`)
+      .order('session_date', { ascending: true }),
+  );
+}
+
 export async function saveStudentAttendanceSession(groundId, sessionDate, entries) {
   const { data: sess } = await supabase.auth.getSession();
   const uid = sess.session?.user?.id ?? null;
